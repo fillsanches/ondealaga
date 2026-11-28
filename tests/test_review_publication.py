@@ -8,7 +8,11 @@ from app.domain.editorial_review import ProposalStatus, ReviewOutcome
 from app.domain.proposals import OccurrenceProposal, ProposalEvidence
 from app.infrastructure.database import database_url
 from app.infrastructure.editorial_review import PostgresReviewStore
-from app.infrastructure.proposals import insert_proposal
+from app.infrastructure.proposals import (
+    get_proposal,
+    insert_proposal,
+    list_pending_proposals,
+)
 
 pytestmark = pytest.mark.skipif(
     os.getenv("POSTGRES_HOST") != "checks-db",
@@ -46,6 +50,24 @@ def test_review_records_decision_and_publishes_only_on_approval(
             proposal_id = insert_proposal(connection, proposal)
             store = PostgresReviewStore(connection)
 
+            pending = list_pending_proposals(connection, after_id=proposal_id - 1)
+            assert [row["id"] for row in pending] == [proposal_id]
+            assert list_pending_proposals(connection, after_id=proposal_id) == []
+            details = get_proposal(connection, proposal_id)
+            assert details is not None
+            assert details["decision"] is None
+            assert details["occurred_month"] == 3
+            assert details["occurred_day"] is None
+            assert details["evidence"] == [
+                {
+                    "source_id": item.source_id,
+                    "source": "Review source",
+                    "original_url": item.original_url,
+                }
+                for item in evidence
+            ]
+            assert get_proposal(connection, 0) is None
+
             if outcome is ReviewOutcome.REJECT:
                 with pytest.raises(ValueError, match="Evidence is required"):
                     decide_proposal(
@@ -80,6 +102,12 @@ def test_review_records_decision_and_publishes_only_on_approval(
             assert history.reason == "Reviewed against the report."
             assert history.decided_at.utcoffset() is not None
             assert history.occurrence_id == occurrence_id
+            assert list_pending_proposals(connection, after_id=proposal_id - 1) == []
+            details = get_proposal(connection, proposal_id)
+            assert details is not None
+            assert details["status"] == expected_status
+            assert details["decision"]["reviewer"] == "reviewer-one"
+            assert details["decision"]["occurrence_id"] == occurrence_id
 
             with pytest.raises(ValueError, match="Only pending proposals"):
                 decide_proposal(

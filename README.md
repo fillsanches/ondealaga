@@ -18,9 +18,47 @@ O Compose aguarda o PostgreSQL com PostGIS, aplica as migrações pendentes
 e inicia a API. Quando o comando termina com sucesso, a API está disponível
 em `http://localhost:8000`, com `GET /healthz` retornando `{"status":"ok"}`.
 
+Rode o mesmo comando após trocar de branch ou alterar a API, os comandos
+internos ou as migrações. O código é copiado para a imagem durante o build,
+e `docker compose exec` usa a versão que já está no contêiner em execução.
+Se um comando novo retornar `No module named`, confira se o módulo está na
+branch atual e reconstrua a API com o comando acima.
+
 O banco usa um volume persistente e fica na rede interna do Compose. A
 imagem do PostGIS é `linux/amd64`. Em máquinas ARM, o Docker precisa de
 suporte à emulação dessa arquitetura.
+
+## Fluxo editorial local
+
+### Checagem técnica
+
+```bash
+docker compose run --rm checks
+```
+
+O comando valida o código, as migrações e os testes. O cenário editorial
+cadastra dados fictícios no banco de testes, envia uma proposta, consulta a
+fila, aprova o item e confere a evidência publicada. Os dados do cenário
+são revertidos ao final da execução. Use esse comando antes do PR e no CI.
+
+### Revisar e publicar pela fila
+
+Depois de subir ou reconstruir a API, execute no terminal interativo:
+
+```bash
+docker compose exec api .venv/bin/python -m app.publication_queue --reviewer operador-local
+```
+
+O comando lista até 50 propostas pendentes por página (`--after-id` permite
+continuar pelo último ID). Selecione uma proposta, confira a data, o local
+e as evidências, informe a justificativa e confirme com `s` ou `sim`.
+Pressionar Enter ou responder `n` na confirmação mantém a proposta pendente.
+Use a rejeição explícita abaixo para registrar uma decisão de rejeitar.
+O comando de publicação opera no banco da API em execução. Ele pode ser
+usado a qualquer momento e não executa a suíte de testes.
+
+Acrescente `--help` ao final de um comando de módulo para ver suas opções
+sem consultar o banco.
 
 ### Enviar uma proposta para revisão
 
@@ -34,6 +72,22 @@ docker compose exec api .venv/bin/python -m app.submit_proposal --locality-id 1 
 Informe apenas os componentes de data conhecidos. A opção `--evidence`
 pode ser omitida ou repetida para acrescentar evidências. O comando salva
 a proposta como pendente e imprime seu identificador.
+
+### Consultar propostas pendentes
+
+Liste até 50 propostas pendentes em ordem de ID:
+
+```bash
+docker compose exec api .venv/bin/python -m app.inspect_proposals
+```
+
+Uma fila vazia retorna `[]`. Se houver mais propostas, use `--after-id`
+com o último ID exibido. Para examinar uma proposta, suas evidências e uma
+eventual decisão, use o ID exibido na fila:
+
+```bash
+docker compose exec api .venv/bin/python -m app.inspect_proposals --proposal-id 1
+```
 
 ### Registrar uma decisão editorial
 
