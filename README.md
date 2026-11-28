@@ -28,6 +28,20 @@ O banco usa um volume persistente e fica na rede interna do Compose. A
 imagem do PostGIS é `linux/amd64`. Em máquinas ARM, o Docker precisa de
 suporte à emulação dessa arquitetura.
 
+## Consultar ocorrências publicadas
+
+Em `http://localhost:8000/docs`, use `GET /localities/{locality_id}/occurrences`
+com o ID de uma localidade cadastrada, `year` e, opcionalmente, `month`.
+A resposta informa o intervalo inclusivo, a cobertura das fontes, o total
+de ocorrências publicadas e até 50 itens por página por padrão. Use
+`next_after_id` como `after_id` na próxima consulta. Cada item inclui
+evidências e a localização em GeoJSON, quando cadastrada.
+
+Uma consulta anual inclui registros sem mês conhecido. Um filtro mensal
+inclui apenas ocorrências com aquele mês registrado. A cobertura pode ser
+`full`, `partial` ou `unknown`. Um total zero com cobertura desconhecida
+indica ausência de registros na base, sem confirmação de cobertura.
+
 ## Fluxo editorial local
 
 ### Checagem técnica
