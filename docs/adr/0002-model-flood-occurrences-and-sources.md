@@ -87,6 +87,12 @@ preserva a mesma precisão de data prevista para a ocorrência. O cadastro da
 proposta e das evidências usa uma única transação. As ocorrências públicas
 continuam em `occurrences`.
 
+Cada proposta aceita uma decisão editorial. A decisão guarda o resultado,
+o revisor, a justificativa e o horário. A aprovação vincula a ocorrência
+publicada e transfere as evidências. O bloqueio da proposta durante a revisão
+serializa decisões concorrentes. A gravação da decisão, a atualização da
+proposta e a publicação usam a mesma transação.
+
 ## Consequências
 
 Os vínculos das ocorrências usam o identificador interno da localidade. Para

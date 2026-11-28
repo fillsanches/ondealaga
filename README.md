@@ -35,6 +35,21 @@ Informe apenas os componentes de data conhecidos. A opção `--evidence`
 pode ser omitida ou repetida para acrescentar evidências. O comando salva
 a proposta como pendente e imprime seu identificador.
 
+### Registrar uma decisão editorial
+
+Use o identificador da proposta e o seu identificador de revisor no
+comando interno:
+
+```bash
+docker compose exec api .venv/bin/python -m app.review_proposal --proposal-id 1 --outcome approve --reviewer operador-local --reason "O boletim confirma a ocorrência."
+```
+
+Para rejeitar, use `--outcome reject` e informe a justificativa. A aprovação
+exige evidência e cria uma ocorrência com os dados e as fontes da proposta.
+As duas decisões registram revisor, justificativa e horário. O comando
+usa o acesso ao contêiner para operação interna e registra o identificador
+informado pelo operador.
+
 ## Contribuir
 
 Abra uma issue para relatar um problema, sugerir uma melhoria ou indicar
