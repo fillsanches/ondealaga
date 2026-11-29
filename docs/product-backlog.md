@@ -65,9 +65,11 @@ houver estudo aplicável ao local e ao fenômeno, com cenário, período e fonte
 **Entrega:** registrar cobertura no M1 e aplicar essas regras de navegação
 e exibição no M3.
 
-O M3 já tem consulta municipal, filtros de período e, na API, totais por
-estado e município em `/api/occurrence-summary`. Resta conectar esses
-totais à navegação no mapa, da visão nacional até a consulta municipal.
+O M3 já tem consulta municipal, filtros de período e totais por estado
+e município em `/api/occurrence-summary`. A navegação por lista em
+`/pesquisar#territorio` conecta esses níveis e mantém o período ao
+abrir o mapa municipal. A representação cartográfica dos totais nos
+níveis nacional e estadual ainda depende das geometrias territoriais.
 
 ## Preferências de interface e conta
 
