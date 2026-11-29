@@ -8,7 +8,7 @@ export default {
   "E.g. Avenida das Nações Unidas, Pinheiros, São Paulo": "Ex.: Avenida das Nações Unidas, Pinheiros, São Paulo",
   "Search": "Buscar",
   "Places found": "Locais encontrados",
-  "No registered place matches your search.": "Nenhum local cadastrado corresponde à busca.",
+  "No registered data matches your search.": "Nenhum dado cadastrado corresponde à busca.",
   "Year": "Ano",
   "Month": "Mês",
   "Start year": "Ano inicial",

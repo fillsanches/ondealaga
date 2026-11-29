@@ -69,7 +69,10 @@ O M3 já tem consulta municipal, filtros de período e totais por estado
 e município em `/api/occurrence-summary`. A navegação por lista em
 `/pesquisar#territorio` conecta esses níveis e mantém o período ao
 abrir o mapa municipal. O mapa nacional associa os totais às 27 UFs
-pela malha simplificada do IBGE. Sem a malha, a navegação por lista
+pela malha simplificada do IBGE. Ao clicar em uma UF no mapa, a busca
+abre com a capital e mantém o período selecionado. Os países vizinhos
+aparecem em cinza claro e ficam desativados. Sem a malha, a navegação
+por lista
 continua disponível. UF sem registro publicado aparece com zero no
 período, sem inferência sobre a cobertura das fontes.
 
@@ -193,10 +196,13 @@ veiculação pode entrar depois da beta pública, no M5 ou em etapa posterior.
 
 ## Nuvem de cidades mais visitadas
 
-Exibir uma visualização no estilo nuvem de tags. O tamanho de cada nome
-representa o total de visitas à página da cidade no período exibido. Cada
-nome leva à página correspondente. Uma lista com os mesmos totais permite
-consultar os valores e usar a visualização sem depender do tamanho do texto.
+Exibir uma nuvem de tags com cerca de 100 cidades mais visitadas na faixa
+inferior da área principal da home, entre os atalhos de busca e o resumo
+por estado. O tamanho de cada nome representa o total de visitas à página
+da cidade no período exibido. Cada nome leva à página correspondente.
+Em telas estreitas, mostrar uma seleção inicial e oferecer acesso à lista
+completa. A lista com os mesmos totais permite consultar os valores sem
+depender do tamanho do texto.
 
 **Retomar:** depois que a medição de visitas estiver funcionando e houver
 dados suficientes para comparar as páginas das cidades.

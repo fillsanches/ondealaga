@@ -30,6 +30,9 @@ jobs:
             curl -fsS "http://localhost:8000${path}" | grep -F '<main id="app"'
           done
           curl -fsS http://localhost:8000/assets/map.js > /dev/null
+          curl -fsS http://localhost:8000/assets/state-map.js > /dev/null
+          curl -fsS 'http://localhost:8000/api/occurrence-summary?country=BR&year=2026' > /dev/null
+          curl -fsS 'http://localhost:8000/api/localities?name=Sao+Paulo&country=BR' > /dev/null
           curl -fsS http://localhost:8000/api/news > /dev/null
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/api/localities?name=a)" = 422
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/pagina-inexistente)" = 404

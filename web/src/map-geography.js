@@ -2,6 +2,12 @@ import { locale } from './i18n.js';
 
 const regionNames = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' });
 
+const southAmericanTerritories = ['AR', 'BO', 'CL', 'CO', 'EC', 'FK', 'GF', 'GY', 'PE', 'PY', 'SR', 'UY', 'VE'];
+
+export function southAmericanContext() {
+  return southAmericanTerritories.map(code => globalThis.countryCoder?.feature(code)).filter(Boolean);
+}
+
 export function countryAt({ lat, lng }) {
   const longitude = ((lng + 180) % 360 + 360) % 360 - 180;
   return globalThis.countryCoder?.iso1A2Code([longitude, lat], { level: 'territory' });

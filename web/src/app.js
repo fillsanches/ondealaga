@@ -1,3 +1,4 @@
+import { brazilianState, capitalSearch } from './brazil-territories.js';
 import { locale, t } from './i18n.js';
 import { demoLocality, demoPage } from './demo.js';
 import { HomeBackground } from './home-background.js';
@@ -5,7 +6,7 @@ import { OccurrenceMap } from './map.js';
 import { usePreference } from './preferences.js';
 import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeriod, safeEvidenceUrl, validRange, yearOptions } from './query.js';
 import { getPageTitle, NewsStrip, SiteHeader, SitePage } from './site-sections.js';
-import { brazilianState, TerritorialSummary, territoryHref } from './territorial-summary.js';
+import { TerritorialSummary, territoryHref } from './territorial-summary.js';
 import { Combobox } from './ui/combobox.js';
 import { AdSlot, Alert, Badge, Button, Card, Input, NativeSelect } from './ui/primitives.js';
 
@@ -17,33 +18,48 @@ const localityId = path.match(/^\/municipios\/(\d+)$/)?.[1];
 const typeLabels = { flood: t("Flood"), flooding: t("Flood"), inundation: t("Inundation"), flash_flood: t("Flash flood") };
 const localityTitle = locality => [locality.name, locality.subdivision_code].filter(Boolean).join(', ');
 
-function LocalitySearch({ period }) {
-  const [term, setTerm] = useState('');
+function LocalitySearch({ period, capitalCode }) {
+  const capital = capitalSearch(capitalCode);
+  const [term, setTerm] = useState(capital?.label ?? '');
   const [result, setResult] = useState(null);
   const request = useRef(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  async function search(event) {
-    event.preventDefault();
-    const name = term.trim();
-    if (name.length < 2) {
-      request.current?.abort();
-      setResult({ message: name
-        ? t('Enter at least two characters.')
-        : t('Enter a street, neighborhood, or city.'), invalid: true });
-      event.currentTarget.elements.city.focus();
-      return;
-    }
+  const runSearch = useCallback(async name => {
+    const selectedCapital = capitalSearch(capitalCode);
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setResult({ message: t("Searching for places…") });
     try {
-      const places = await readJson(`/api/places?${new URLSearchParams({ q: name })}`, controller.signal);
-      if (!controller.signal.aborted) setResult({ places });
+      const isCapital = selectedCapital && name === selectedCapital.label;
+      const places = await readJson(isCapital ? selectedCapital.apiHref
+        : `/api/places?${new URLSearchParams({ q: name })}`, controller.signal);
+      if (!controller.signal.aborted) {
+        setResult({ places: isCapital ? places.filter(selectedCapital.matches) : places });
+      }
     } catch (error) {
       if (!controller.signal.aborted) setResult({ message: error.message });
     }
+  }, [capitalCode]);
+
+  const capitalLabel = capital?.label;
+  useEffect(() => {
+    if (capitalLabel) runSearch(capitalLabel);
+  }, [capitalLabel, runSearch]);
+
+  function search(event) {
+    event.preventDefault();
+    const name = term.trim();
+    if (name.length >= 2) {
+      runSearch(name);
+      return;
+    }
+    request.current?.abort();
+    setResult({ message: name
+      ? t('Enter at least two characters.')
+      : t('Enter a street, neighborhood, or city.'), invalid: true });
+    event.currentTarget.elements.city.focus();
   }
 
   return h(Card, { className: 'city-search' },
@@ -72,7 +88,7 @@ function LocalitySearch({ period }) {
                 [place.location_label, localityTitle(place), place.country_code].filter(Boolean).join(' · ')),
             );
           }))
-      : h('p', { className: 'search-message', role: 'status' }, t("No registered place matches your search."))),
+      : h('p', { className: 'search-message', role: 'status' }, t("No registered data matches your search."))),
   );
 }
 
@@ -290,6 +306,7 @@ function App() {
   const view = params.get('view');
   const requestedState = path === '/pesquisar' ? params.get('uf') : null;
   const subdivision = brazilianState(requestedState) ? requestedState : null;
+  const capitalCode = path === '/pesquisar' ? brazilianState(params.get('capital')) : null;
   useEffect(() => {
     const onLocation = () => setSearch(location.search);
     addEventListener('popstate', onLocation);
@@ -306,6 +323,7 @@ function App() {
     const nextParams = periodQuery(next);
     if (place) nextParams.set('place', place);
     if (subdivision) nextParams.set('uf', subdivision);
+    if (capitalCode) nextParams.set('capital', capitalCode);
     if (params.has('lang')) nextParams.set('lang', params.get('lang'));
     const query = `?${nextParams}`;
     if (location.search !== query) history.pushState(null, '', query + location.hash);
@@ -326,7 +344,7 @@ function App() {
       ),
     ),
     path === '/pesquisar' && h('div', { className: 'container national-search' },
-      h(LocalitySearch, { period })),
+      h(LocalitySearch, { key: capitalCode, period, capitalCode })),
     h(TerritorialSummary, { period, subdivision, showMap: path === '/pesquisar',
       filters: h(PeriodForm, { key: periodQuery(period).toString(), period, updatePeriod, defaultYear }) }),
     h(NewsStrip),

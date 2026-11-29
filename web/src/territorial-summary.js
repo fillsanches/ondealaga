@@ -1,3 +1,4 @@
+import { brazilianState, capitalSearchHref, states } from './brazil-territories.js';
 import { locale, t } from './i18n.js';
 import { periodQuery, readJson } from './query.js';
 import { StateMap } from './state-map.js';
@@ -5,20 +6,6 @@ import { Button, Card } from './ui/primitives.js';
 
 const { createElement: h, useEffect, useState } = globalThis.React;
 const counts = new Intl.NumberFormat(locale);
-const states = new Map([
-  ['AC', [12, 'Acre']], ['AL', [27, 'Alagoas']], ['AP', [16, 'Amapá']], ['AM', [13, 'Amazonas']],
-  ['BA', [29, 'Bahia']], ['CE', [23, 'Ceará']], ['DF', [53, 'Distrito Federal']], ['ES', [32, 'Espírito Santo']],
-  ['GO', [52, 'Goiás']], ['MA', [21, 'Maranhão']], ['MT', [51, 'Mato Grosso']], ['MS', [50, 'Mato Grosso do Sul']],
-  ['MG', [31, 'Minas Gerais']], ['PA', [15, 'Pará']], ['PB', [25, 'Paraíba']], ['PR', [41, 'Paraná']],
-  ['PE', [26, 'Pernambuco']], ['PI', [22, 'Piauí']], ['RJ', [33, 'Rio de Janeiro']], ['RN', [24, 'Rio Grande do Norte']],
-  ['RS', [43, 'Rio Grande do Sul']], ['RO', [11, 'Rondônia']], ['RR', [14, 'Roraima']], ['SC', [42, 'Santa Catarina']],
-  ['SP', [35, 'São Paulo']], ['SE', [28, 'Sergipe']], ['TO', [17, 'Tocantins']],
-]);
-
-export function brazilianState(code) {
-  const abbreviation = code?.replace(/^BR-/, '');
-  return states.has(abbreviation) ? abbreviation : null;
-}
 
 export function territoryHref(period, subdivision) {
   const params = periodQuery(period);
@@ -47,17 +34,10 @@ export function stateOverview(period, groups) {
   for (const group of groups ?? []) {
     const code = brazilianState(group.subdivision_code);
     if (!code) continue;
-    const previous = grouped.get(code);
-    grouped.set(code, {
-      total: (previous?.total ?? 0) + group.total,
-      subdivision: previous?.subdivision === code ? code : group.subdivision_code,
-    });
+    grouped.set(code, (grouped.get(code) ?? 0) + group.total);
   }
   return [...states].map(([code, [id, name]]) => {
-    const group = grouped.get(code);
-    return {
-      id, name, href: territoryHref(period, group?.subdivision ?? code), total: group?.total ?? 0,
-    };
+    return { id, name, capitalHref: capitalSearchHref(period, code), total: grouped.get(code) ?? 0 };
   });
 }
 
@@ -110,7 +90,7 @@ export function TerritorialSummary({ period, subdivision, filters, showMap }) {
       overview && h('details', { className: 'territory-state-directory' },
         h('summary', null, t('Browse all states')),
         h('ul', { className: 'territory-results' }, ...overview.map(territory => (
-          h('li', { key: territory.id }, h('a', { href: territory.href }, territory.name),
+          h('li', { key: territory.id }, h('a', { href: territory.capitalHref }, territory.name),
             current?.groups && h('span', { className: 'territory-count' }, counts.format(territory.total)),
           )
         ))),
