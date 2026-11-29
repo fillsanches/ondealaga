@@ -28,6 +28,26 @@ O banco usa um volume persistente e fica na rede interna do Compose. A
 imagem do PostGIS é `linux/amd64`. Em máquinas ARM, o Docker precisa de
 suporte à emulação dessa arquitetura.
 
+## Usar o mapa
+
+Depois de subir o Compose, abra `http://localhost:8000` e busque pelo nome
+de um município cadastrado. O resultado abre uma página com mapa, filtros
+por ano e mês, cobertura das fontes e evidências. O endereço conserva os
+filtros e pode ser compartilhado. Ocorrências sem coordenadas permanecem
+disponíveis na lista.
+
+Em um banco vazio, abra `http://localhost:8000/demo`. A demonstração usa
+dados fictícios e não grava nada no banco. Selecione fevereiro de 2026
+para ver zero ocorrências com cobertura total, março para ver registros,
+ou abril para ver um período sem cobertura conhecida.
+
+O frontend usa React e Leaflet. O build da imagem roda os testes web e
+serve os arquivos estáticos pela mesma aplicação que expõe a API. A base
+cartográfica usa os tiles do OpenStreetMap no ambiente de desenvolvimento,
+com atribuição no mapa. O endereço do provedor está na configuração
+`map-tiles` de `web/index.html`. Avalie a capacidade e os termos do provedor
+antes de operar o mapa em escala nacional.
+
 ## Consultar ocorrências publicadas
 
 Em `http://localhost:8000/docs`, use `GET /localities/{locality_id}/occurrences`

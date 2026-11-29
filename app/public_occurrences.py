@@ -13,6 +13,7 @@ from app.infrastructure.public_occurrences import (
     get_locality,
     list_coverage_intervals,
     list_public_occurrences,
+    search_localities,
 )
 
 MAX_BIGINT = 2**63 - 1
@@ -57,6 +58,22 @@ class OccurrencePage(BaseModel):
 @lru_cache(maxsize=1)
 def public_engine() -> Engine:
     return create_engine(database_url(), isolation_level="REPEATABLE READ")
+
+
+@router.get("/localities")
+def find_localities(
+    name: Annotated[str, Query(min_length=2, max_length=100)],
+) -> list[LocalityResponse]:
+    term = name.strip()
+    if len(term) < 2:
+        raise HTTPException(
+            status_code=422, detail="Informe pelo menos dois caracteres."
+        )
+    with public_engine().connect() as connection:
+        return [
+            LocalityResponse.model_validate(dict(row))
+            for row in search_localities(connection, term)
+        ]
 
 
 @router.get("/localities/{locality_id}/occurrences")

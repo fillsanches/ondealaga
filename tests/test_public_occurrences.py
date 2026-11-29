@@ -20,6 +20,16 @@ def test_list_occurrences_requires_a_valid_period() -> None:
         assert client.get(f"{endpoint}?year=2026&month=13").status_code == 422
 
 
+def test_city_site_exposes_the_page_and_demo() -> None:
+    with TestClient(app) as client:
+        for path in ("/", "/municipios/1", "/demo"):
+            response = client.get(path)
+            assert response.status_code == 200
+            assert '<main id="app"' in response.text
+        assert client.get("/assets/query.js").status_code == 200
+        assert client.get("/localities?name=a").status_code == 422
+
+
 @pytest.mark.skipif(
     os.getenv("POSTGRES_HOST") != "checks-db",
     reason="Run with the isolated Compose checks database.",
@@ -91,6 +101,8 @@ def test_public_page_filters_dates_and_reports_coverage(
 
             endpoint = f"/localities/{locality_id}/occurrences"
             with TestClient(app) as client:
+                cities = client.get("/localities?name=public%20test%20city").json()
+                assert any(city["id"] == locality_id for city in cities)
                 march = client.get(f"{endpoint}?year=2026&month=3").json()
                 assert (march["total"], march["coverage"]) == (1, "full")
                 assert march["items"][0]["occurred_day"] is None

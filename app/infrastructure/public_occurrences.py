@@ -18,6 +18,23 @@ def get_locality(connection: Connection, locality_id: int) -> RowMapping | None:
     )
 
 
+def search_localities(connection: Connection, name: str) -> list[RowMapping]:
+    return list(
+        connection.execute(
+            text(
+                """
+                SELECT id, name, country_code, subdivision_code
+                FROM localities
+                WHERE strpos(lower(name), lower(:name)) > 0
+                ORDER BY (lower(name) = lower(:name)) DESC, name, id
+                LIMIT 20
+                """
+            ),
+            {"name": name},
+        ).mappings()
+    )
+
+
 def list_coverage_intervals(
     connection: Connection, locality_id: int, starts_on: date, ends_on: date
 ) -> list[tuple[date, date]]:
