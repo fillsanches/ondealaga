@@ -17,7 +17,7 @@ def search_stock(query: str, key: str) -> list[NewsImage]:
         NewsImage(
             url=photo["src"]["large"],
             source_url=photo["url"],
-            credit=f'{photo["photographer"]} / Pexels',
+            credit=f"{photo['photographer']} / Pexels",
             rights="https://www.pexels.com/license/",
             description=photo["alt"] or query,
             illustrative=True,

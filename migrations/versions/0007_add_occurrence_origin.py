@@ -12,7 +12,8 @@ depends_on = None
 def upgrade() -> None:
     for table in ("occurrence_proposals", "occurrences"):
         op.add_column(
-            table, sa.Column("origin", sa.Text(), nullable=False, server_default="system")
+            table,
+            sa.Column("origin", sa.Text(), nullable=False, server_default="system"),
         )
         op.create_check_constraint(
             f"ck_{table}_origin", table, "origin IN ('system', 'community')"

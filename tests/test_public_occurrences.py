@@ -138,7 +138,12 @@ def test_public_page_filters_dates_and_reports_coverage(
                 )
                 whole_year_span = client.get(
                     endpoint,
-                    params={"year": 2026, "month": 1, "end_year": 2026, "end_month": 12},
+                    params={
+                        "year": 2026,
+                        "month": 1,
+                        "end_year": 2026,
+                        "end_month": 12,
+                    },
                 ).json()
                 assert whole_year_span["total"] == 2
 

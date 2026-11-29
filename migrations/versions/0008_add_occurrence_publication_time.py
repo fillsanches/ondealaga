@@ -10,9 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "occurrences", sa.Column("published_at", sa.DateTime(timezone=True))
-    )
+    op.add_column("occurrences", sa.Column("published_at", sa.DateTime(timezone=True)))
     op.execute(
         """
         UPDATE occurrences o

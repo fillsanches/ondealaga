@@ -43,6 +43,8 @@ def prepare(draft: NewsDraft, gemini_model: str | None) -> None:
     if draft.image is None and stock_key:
         candidates = search_stock(draft.stock_query or "urban flooding", stock_key)
         draft.image = suggest_image(draft.title, candidates, gemini_model)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Preparar ou publicar notícias revisadas."

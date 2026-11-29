@@ -5,7 +5,6 @@ from sqlalchemy.engine import RowMapping
 
 from app.domain.occurrence_period import OccurrencePeriod
 
-
 PERIOD_FILTER = """
     o.occurred_year BETWEEN :year AND :end_year
     AND (
@@ -155,7 +154,9 @@ def list_public_occurrences(
     """
     predicate = f"{predicate} AND {PERIOD_FILTER}"
     total, latest_published_at = connection.execute(
-        text(f"SELECT count(*), max(o.published_at) FROM occurrences o WHERE {predicate}"),
+        text(
+            f"SELECT count(*), max(o.published_at) FROM occurrences o WHERE {predicate}"
+        ),
         filters,
     ).one()
     rows = connection.execute(
