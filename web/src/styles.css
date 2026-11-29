@@ -15,6 +15,20 @@ button, input, select { font: inherit; }
 .site-language button { display: grid; place-items: center; width: 26px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; cursor: pointer; }
 .site-language button[aria-pressed='true'], .site-language button:hover { border-color: #ffffff6b; background: #ffffff21; }
 .site-language img { display: block; border-radius: 2px; }
+.site-language-globe { width: 13px; height: 13px; flex: none; background: #a1b3c4; mask: url('/assets/vendor/icons/globe2.svg') center / contain no-repeat; }
+.city-search-field { position: relative; min-width: 0; flex: 1; }
+.city-search-field [data-slot='input'] { width: 100%; padding-inline-start: 2.45rem; }
+.city-search-waves { position: absolute; inset-inline-start: 12px; inset-block-start: 50%; transform: translateY(-50%); width: 18px; height: 18px; background: #2466aa; mask: url('/assets/vendor/icons/water.svg') center / contain no-repeat; pointer-events: none; }
+.national-search .city-search { margin: 14px 0 0; max-width: 520px; }
+.state-map { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+.state-map-canvas { height: clamp(320px, 62vh, 580px); background: #f1f6f6; }
+.state-boundary { cursor: pointer; }
+.state-map-count { border: 0; background: #f8fffd; color: #103c39; font-weight: 700; pointer-events: none; }
+.state-map-note, .state-map-credit { position: absolute; z-index: 500; background: #fff; padding: 4px 8px; }
+.state-map-note { inset: 12px 12px auto auto; margin: 0; }
+.state-map-credit { inset: auto 0 0 auto; font-size: .75rem; }
+.territory-state-directory { margin-top: 12px; }
+.territory-map-description { font-size: .85rem; color: var(--muted); }
 .wordmark { position: relative; display: block; width: 162px; height: 33px; overflow: hidden; flex-shrink: 0; }
 .wordmark img { position: absolute; width: 189px; height: auto; left: -14px; top: -16px; }
 .site-navigation { display: flex; align-items: center; gap: clamp(11px, 1.8vw, 24px); margin-inline-start: auto; }

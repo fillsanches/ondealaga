@@ -160,5 +160,12 @@ export default {
   "State unavailable": "Estado não informado",
   "Loading totals…": "Carregando totais…",
   "Could not load the territorial totals.": "Não foi possível carregar os totais por região.",
-  "No published occurrences for this period.": "Nenhuma ocorrência publicada neste período."
+  "No published occurrences for this period.": "Nenhuma ocorrência publicada neste período.",
+  "Enter a street, neighborhood, or city.": "Digite uma rua, um bairro ou uma cidade.",
+  "Map of Brazil by state": "Mapa do Brasil por UF",
+  "Browse all states": "Consultar todas as UFs",
+  "State boundaries: IBGE": "Limites das UFs: IBGE",
+  "Map boundaries unavailable. Use the list below.": "Limites do mapa indisponíveis. Use a lista abaixo.",
+  "Loading state boundaries…": "Carregando os limites das UFs…",
+  "Totals count published occurrences in the selected period. Zero does not indicate source coverage.": "Os totais contam as ocorrências publicadas no período selecionado. Zero não indica a cobertura das fontes."
 };

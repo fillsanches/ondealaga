@@ -68,8 +68,14 @@ e exibição no M3.
 O M3 já tem consulta municipal, filtros de período e totais por estado
 e município em `/api/occurrence-summary`. A navegação por lista em
 `/pesquisar#territorio` conecta esses níveis e mantém o período ao
-abrir o mapa municipal. A representação cartográfica dos totais nos
-níveis nacional e estadual ainda depende das geometrias territoriais.
+abrir o mapa municipal. O mapa nacional associa os totais às 27 UFs
+pela malha simplificada do IBGE. Sem a malha, a navegação por lista
+continua disponível. UF sem registro publicado aparece com zero no
+período, sem inferência sobre a cobertura das fontes.
+
+**Backlog pós-M3:** desenhar as geometrias municipais na visão estadual
+e os totais por área na visão municipal. Avaliar a distribuição de uma
+cópia versionada da malha para reduzir a dependência externa.
 
 ## Preferências de interface e conta
 
