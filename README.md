@@ -14,12 +14,13 @@ Requisitos: Docker com Compose.
 docker compose up -d --build --wait
 ```
 
-O Compose aguarda o PostgreSQL com PostGIS, aplica as migrações pendentes
-e inicia a API. Quando o comando termina com sucesso, a API está disponível
-em `http://localhost:8000`, com `GET /healthz` retornando `{"status":"ok"}`.
+O Compose sobe o PostgreSQL com PostGIS, aplica as migrações pendentes e
+inicia a API e o frontend. O site abre em `http://localhost:8000`.
+A API pode ser acessada diretamente em `http://localhost:8001`, com
+`GET /healthz` retornando `{"status":"ok"}`.
 
-Rode o mesmo comando após trocar de branch ou alterar a API, os comandos
-internos ou as migrações. O código é copiado para a imagem durante o build,
+Rode o mesmo comando após trocar de branch ou alterar o código. O código
+é copiado para as imagens durante o build,
 e `docker compose exec` usa a versão que já está no contêiner em execução.
 Se um comando novo retornar `No module named`, confira se o módulo está na
 branch atual e reconstrua a API com o comando acima.
@@ -30,39 +31,63 @@ suporte à emulação dessa arquitetura.
 
 ## Usar o mapa
 
+Consulte o [guia do frontend](docs/frontend-guide.md) para reutilizar os
+componentes, os filtros e os padrões do mapa.
+
 Depois de subir o Compose, abra `http://localhost:8000` e busque pelo nome
 de um município cadastrado. O resultado abre uma página com mapa, filtros
-por ano e mês, cobertura das fontes e evidências. O endereço conserva os
-filtros e pode ser compartilhado. Ocorrências sem coordenadas permanecem
-disponíveis na lista.
+por ano, mês ou intervalo, cobertura das fontes e evidências. O endereço
+conserva os filtros e pode ser compartilhado. Ocorrências sem coordenadas
+permanecem disponíveis na lista.
 
 Em um banco vazio, abra `http://localhost:8000/demo`. A demonstração usa
 dados fictícios e não grava nada no banco. Selecione fevereiro de 2026
 para ver zero ocorrências com cobertura total, março para ver registros,
 ou abril para ver um período sem cobertura conhecida.
 
-O frontend usa React e Leaflet. O build da imagem roda os testes web e
-serve os arquivos estáticos pela mesma aplicação que expõe a API. A base
+O frontend usa React e Leaflet. O build da imagem web roda os testes
+JavaScript. O Nginx serve os arquivos estáticos e encaminha as chamadas
+`/api/` ao serviço FastAPI. A base
 cartográfica usa os tiles do OpenStreetMap no ambiente de desenvolvimento,
 com atribuição no mapa. O endereço do provedor está na configuração
 `map-tiles` de `web/index.html`. Avalie a capacidade e os termos do provedor
-antes de operar o mapa em escala nacional.
+antes de operar o mapa em escala nacional. Consulte a
+[decisão de arquitetura](docs/adr/0005-deploy-web-and-api-separately.md).
 
 ## Consultar ocorrências publicadas
 
-Em `http://localhost:8000/docs`, use `GET /localities/{locality_id}/occurrences`
+Em `http://localhost:8001/docs`, use `GET /api/localities/{locality_id}/occurrences`
 com o ID de uma localidade cadastrada, `year` e, opcionalmente, `month`.
+Para um intervalo, adicione `end_year` e, se necessário, `end_month`.
 A resposta informa o intervalo inclusivo, a cobertura das fontes, o total
 de ocorrências publicadas e até 50 itens por página por padrão. Use
 `next_after_id` como `after_id` na próxima consulta. Cada item inclui
-evidências e a localização em GeoJSON, quando cadastrada.
+evidências e a localização em GeoJSON, quando cadastrada. O campo
+`origin` identifica registros do sistema (`system`) e relatos da
+comunidade (`community`). Na entrada editorial, use
+`app.submit_proposal --origin community` para relatos recebidos da
+comunidade.
 
 Uma consulta anual inclui registros sem mês conhecido. Um filtro mensal
-inclui apenas ocorrências com aquele mês registrado. A cobertura pode ser
-`full`, `partial` ou `unknown`. Um total zero com cobertura desconhecida
-indica ausência de registros na base, sem confirmação de cobertura.
+inclui apenas ocorrências com aquele mês registrado. Em intervalos, uma
+ocorrência sem mês entra quando o filtro abrange todo o ano da ocorrência.
+A cobertura pode ser `full`, `partial` ou `unknown`. Um total zero com
+cobertura desconhecida indica ausência de registros na base, sem
+confirmação de cobertura.
+
+`latest_published_at` informa a última entrada com data de publicação
+conhecida no recorte consultado, incluindo registros fora da página
+atual. Para agrupamentos, consulte
+`GET /api/occurrence-summary?country=BR&year=2026`. Adicione
+`subdivision=SP` para totais por município dentro do estado. A consulta
+aceita os mesmos filtros de período e retorna grupos com ocorrências
+publicadas.
 
 ## Fluxo editorial local
+
+O [guia de publicação de notícias](docs/news-publishing.md) descreve
+como preparar, revisar e publicar matérias no catálogo e na página
+`/noticias`.
 
 ### Checagem técnica
 
