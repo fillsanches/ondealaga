@@ -5,6 +5,7 @@ import { OccurrenceMap } from './map.js';
 import { usePreference } from './preferences.js';
 import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeriod, safeEvidenceUrl, validRange, yearOptions } from './query.js';
 import { getPageTitle, NewsStrip, SiteHeader, SitePage } from './site-sections.js';
+import { brazilianState, TerritorialSummary, territoryHref } from './territorial-summary.js';
 import { Combobox } from './ui/combobox.js';
 import { AdSlot, Alert, Badge, Button, Card, Input, NativeSelect } from './ui/primitives.js';
 
@@ -223,6 +224,9 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
           h('div', { className: 'location-heading' },
             h('a', { href: `/?${params}`, className: 'back-link city-switch',
               title: t("Search another city"), 'aria-label': t("Search another city") }, t("← Change city")),
+            !demo && locality?.country_code === 'BR' && brazilianState(locality.subdivision_code)
+              && h('a', { href: territoryHref(period, locality.subdivision_code), className: 'back-link' },
+                t('View state totals')),
             h('h1', { className: 'city-title' }, locality ? localityTitle(locality) : t("Municipal history")),
             place && h('p', { className: 'place-filter' }, place, ' · ',
               h('a', { href: `/municipios/${localityId}?${periodQuery(period)}` }, t("View the whole municipality"))),
@@ -275,6 +279,8 @@ function App() {
   const params = new URLSearchParams(search);
   const place = localityId ? params.get('place')?.slice(0, 500) : null;
   const view = params.get('view');
+  const requestedState = path === '/pesquisar' ? params.get('uf') : null;
+  const subdivision = brazilianState(requestedState) ? requestedState : null;
   useEffect(() => {
     const onLocation = () => setSearch(location.search);
     addEventListener('popstate', onLocation);
@@ -288,25 +294,30 @@ function App() {
   }, []);
 
   function updatePeriod(next) {
-    const params = periodQuery(next);
-    if (place) params.set('place', place);
-    const query = `?${params}`;
-    if (location.search !== query) history.pushState(null, '', query);
+    const nextParams = periodQuery(next);
+    if (place) nextParams.set('place', place);
+    if (subdivision) nextParams.set('uf', subdivision);
+    if (params.has('lang')) nextParams.set('lang', params.get('lang'));
+    const query = `?${nextParams}`;
+    if (location.search !== query) history.pushState(null, '', query + location.hash);
     setSearch(query);
   }
 
   if (demo || localityId) return h(CityPage, { period, place, updatePeriod, defaultYear, view });
   if (pageTitle) return h(SitePage, { path });
   return h(React.Fragment, null,
-    h('section', { className: 'home-hero', id: 'pesquisar' },
+    !subdivision && h('section', { className: 'home-hero', id: 'pesquisar' },
       h(HomeBackground),
       h('div', { className: 'home' },
         h('h1', null, t("Where has it flooded?")),
         h('p', { className: 'home-summary' }, t("Browse records by municipality and period. Review the evidence and source coverage.")),
         h(LocalitySearch, { period }),
+        h('a', { className: 'back-link', href: territoryHref(period) }, t('Browse by state')),
         h('a', { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
       ),
     ),
+    h(TerritorialSummary, { period, subdivision,
+      filters: h(PeriodForm, { key: periodQuery(period).toString(), period, updatePeriod, defaultYear }) }),
     h(NewsStrip),
   );
 }

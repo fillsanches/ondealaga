@@ -30,6 +30,16 @@ h1 { margin: 7px 0 0; font-size: clamp(2rem, 5vw, 3.75rem); font-weight: 790; li
 .home-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(105deg, rgba(248, 252, 246, .91) 5%, rgba(244, 250, 243, .78) 49%, rgba(232, 247, 242, .42)); }
 .home { padding-block: clamp(54px, 11vh, 130px) 76px; }
 .home .city-search { max-width: 512px; }
+.home .back-link + .back-link { margin-inline-start: 12px; }
+.territory-summary { padding-block: 22px; }
+.territory-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.territory-heading h2 { margin: 4px 0 0; font-size: 1.25rem; }
+.territory-card { padding: 14px; }
+.territory-card p { margin: 0; }
+.territory-card [role='alert'] { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.territory-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.territory-results li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid var(--border); }
+.territory-count { font-variant-numeric: tabular-nums; font-weight: 650; }
 .photo-credit { position: absolute; bottom: 14px; right: 16px; padding: 3px 7px; border-radius: 4px; background: rgba(248, 252, 246, .9); color: #405950; font-size: .71rem; text-decoration: none; }
 .photo-credit:hover { text-decoration: underline; }
 .home-summary { color: var(--muted); max-width: 440px; font-size: 1rem; line-height: 1.55; }

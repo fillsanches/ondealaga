@@ -151,5 +151,14 @@ export default {
   "Selected region: {name}.": "Região selecionada: {name}.",
   "Image via {credit}": "Imagem via {credit}",
   "A map for {name}?": "Um mapa para {name}?",
-  "Language": "Idioma"
+  "Language": "Idioma",
+  "Browse by state": "Consultar por estado",
+  "View state totals": "Ver totais do estado",
+  "← All states": "← Todos os estados",
+  "Occurrences in {state}": "Ocorrências em {state}",
+  "Occurrences by state": "Ocorrências por estado",
+  "State unavailable": "Estado não informado",
+  "Loading totals…": "Carregando totais…",
+  "Could not load the territorial totals.": "Não foi possível carregar os totais por região.",
+  "No published occurrences for this period.": "Nenhuma ocorrência publicada neste período."
 };
