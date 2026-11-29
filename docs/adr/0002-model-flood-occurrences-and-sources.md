@@ -93,6 +93,21 @@ publicada e transfere as evidências. O bloqueio da proposta durante a revisão
 serializa decisões concorrentes. A gravação da decisão, a atualização da
 proposta e a publicação usam a mesma transação.
 
+### Chaves de busca
+
+O banco deriva chaves textuais para nomes de localidades e descrições
+de ocorrências ao inserir ou atualizar registros. A busca desconsidera
+caixa, acentos, pontuação e espaços repetidos. Para endereços brasileiros,
+tokens como `av.` e `r.` equivalem a `avenida` e `rua`. A consulta usa
+a mesma normalização para o termo digitado e para os registros existentes.
+
+Os resultados de endereço agrupam grafias equivalentes dentro de cada
+município e exibem a descrição original do primeiro registro do grupo.
+Uma busca com número compara a sequência como palavras inteiras. As chaves
+servem à consulta. IDs de localidades e referências oficiais identificam
+os registros, e os números, coordenadas e precisões informados continuam
+associados às respectivas ocorrências.
+
 ## Consequências
 
 Os vínculos das ocorrências usam o identificador interno da localidade. Para

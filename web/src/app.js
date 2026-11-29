@@ -52,7 +52,7 @@ function LocalitySearch({ period }) {
       h('div', { className: 'input-row' },
         h('div', { className: 'city-search-field' },
           h('span', { className: 'city-search-waves', 'aria-hidden': true }),
-          h(Input, { id: 'city', type: 'search', value: term, placeholder: t("E.g. Pinheiros, São Paulo"), maxLength: 100,
+          h(Input, { id: 'city', type: 'search', value: term, placeholder: t('E.g. Avenida das Nações Unidas, Pinheiros, São Paulo'), maxLength: 100,
             'aria-invalid': result?.invalid || undefined,
             'aria-describedby': result?.message ? 'city-search-message' : undefined,
             onChange: event => { setTerm(event.target.value); if (result?.invalid) setResult(null); } }),

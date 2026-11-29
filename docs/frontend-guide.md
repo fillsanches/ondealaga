@@ -72,7 +72,8 @@ navegação por teclado e mensagens de carregamento, erro e lista vazia.
   publicadas. Em `bairro, cidade` ou `rua, cidade`, a parte depois da
   última vírgula restringe o município. O parâmetro `place` conserva o
   local selecionado ao trocar de ano ou mês. A cobertura continua sendo
-  calculada para o município.
+  calculada para o município. A API aceita grafias sem acento e abreviações
+  brasileiras como `Av.` e `R.`. A resposta conserva a grafia original.
 - O cabeçalho tem uma barra de conta e uma navegação principal. Em telas
   menores, o menu abre pelo botão e fecha com Escape. Cada link tem uma
   rota própria, declarada em `web/nginx.conf`, e a página é composta em

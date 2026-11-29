@@ -120,9 +120,15 @@ def find_places(
     parts = [part.strip() for part in q.split(",") if part.strip()]
     if not parts or len(",".join(parts)) < 2:
         return []
-    city = parts.pop() if len(parts) > 1 else ""
+    city = ""
+    if len(parts) > 1 and not parts[-1].rstrip(".").isdigit():
+        city = parts.pop()
     with public_engine().connect() as connection:
-        localities = [] if city else search_localities(connection, parts[0])
+        localities = (
+            search_localities(connection, parts[0])
+            if len(parts) == 1 and not city
+            else []
+        )
         places = search_places(connection, parts, city)
     results = [*localities, *places][:20]
     return [PlaceResponse.model_validate(dict(row)) for row in results]
@@ -157,6 +163,7 @@ def get_occurrences(
             after_id=after_id,
             limit=limit + 1,
             place=place.strip(),
+            country_code=locality["country_code"],
         )
 
     items = [OccurrenceResponse.model_validate(dict(row)) for row in rows[:limit]]

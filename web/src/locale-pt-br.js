@@ -5,7 +5,7 @@ export default {
   "Enter at least two characters.": "Digite pelo menos dois caracteres.",
   "Searching for places…": "Buscando locais…",
   "Search by street, neighborhood, or city": "Insira: rua, bairro, cidade e clique em Buscar",
-  "E.g. Pinheiros, São Paulo": "Ex.: Pinheiros, São Paulo",
+  "E.g. Avenida das Nações Unidas, Pinheiros, São Paulo": "Ex.: Avenida das Nações Unidas, Pinheiros, São Paulo",
   "Search": "Buscar",
   "Places found": "Locais encontrados",
   "No registered place matches your search.": "Nenhum local cadastrado corresponde à busca.",
