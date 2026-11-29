@@ -1,6 +1,7 @@
 import os
+from functools import lru_cache
 
-from sqlalchemy import URL
+from sqlalchemy import URL, Engine, create_engine
 
 
 def database_url() -> URL:
@@ -11,3 +12,8 @@ def database_url() -> URL:
         host=os.environ["POSTGRES_HOST"],
         database=os.environ["POSTGRES_DB"],
     )
+
+
+@lru_cache(maxsize=1)
+def public_engine() -> Engine:
+    return create_engine(database_url(), isolation_level="REPEATABLE READ")

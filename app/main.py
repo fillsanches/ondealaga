@@ -8,6 +8,7 @@ from app.public_occurrences import router as public_occurrences_router
 
 app = FastAPI(title="Onde Alaga API")
 app.include_router(public_occurrences_router)
+app.include_router(public_news_router)
 web_root = Path(__file__).resolve().parents[1] / "web"
 web_build = web_root / "dist"
 site = web_build if web_build.is_dir() else web_root
