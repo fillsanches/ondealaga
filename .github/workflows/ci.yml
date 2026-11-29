@@ -21,5 +21,16 @@ jobs:
       - name: Verify formatting, database migrations, and tests
         run: docker compose run --rm -e CI=true checks
 
-      - name: Start API and PostGIS
+      - name: Start frontend, API, and PostGIS
         run: docker compose up -d --build --wait --wait-timeout 90
+
+      - name: Verify routing between the frontend and API
+        run: |
+          for path in / /demo /municipios/1 /pesquisar /como-agir /telefones-uteis /noticias /noticias/example /campanhas /sobre /entrar /cadastrar; do
+            curl -fsS "http://localhost:8000${path}" | grep -F '<main id="app"'
+          done
+          curl -fsS http://localhost:8000/assets/map.js > /dev/null
+          curl -fsS http://localhost:8000/api/news > /dev/null
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/api/localities?name=a)" = 422
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/pagina-inexistente)" = 404
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8001/demo)" = 404

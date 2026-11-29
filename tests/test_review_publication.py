@@ -46,7 +46,9 @@ def test_review_records_decision_and_publishes_only_on_approval(
             evidence = ()
             if outcome is ReviewOutcome.APPROVE:
                 evidence = (ProposalEvidence(source, original_url),)
-            proposal = OccurrenceProposal(locality, "flood", 2026, 3, evidence=evidence)
+            proposal = OccurrenceProposal(
+                locality, "flood", 2026, 3, evidence=evidence, origin="community"
+            )
             proposal_id = insert_proposal(connection, proposal)
             store = PostgresReviewStore(connection)
 
@@ -122,7 +124,7 @@ def test_review_records_decision_and_publishes_only_on_approval(
                 text(
                     """
                     SELECT o.id, o.occurred_year, o.occurred_month, o.occurred_day,
-                           e.original_url
+                           e.original_url, o.origin
                     FROM occurrences o LEFT JOIN evidence e ON e.occurrence_id = o.id
                     WHERE o.locality_id = :id
                     """
@@ -131,7 +133,9 @@ def test_review_records_decision_and_publishes_only_on_approval(
             ).all()
             if outcome is ReviewOutcome.APPROVE:
                 assert occurrence_id is not None
-                assert published == [(occurrence_id, 2026, 3, None, original_url)]
+                assert published == [
+                    (occurrence_id, 2026, 3, None, original_url, "community")
+                ]
             else:
                 assert occurrence_id is None
                 assert published == []

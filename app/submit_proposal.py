@@ -16,6 +16,7 @@ def main() -> None:
     parser.add_argument("--month", type=int)
     parser.add_argument("--day", type=int)
     parser.add_argument("--location-label")
+    parser.add_argument("--origin", choices=("system", "community"), default="system")
     parser.add_argument(
         "--evidence", action="append", nargs=2, metavar=("FONTE", "URL")
     )
@@ -29,6 +30,7 @@ def main() -> None:
             occurred_month=args.month,
             occurred_day=args.day,
             location_label=args.location_label,
+            origin=args.origin,
             evidence=tuple(
                 ProposalEvidence(int(source_id), url)
                 for source_id, url in (args.evidence or [])

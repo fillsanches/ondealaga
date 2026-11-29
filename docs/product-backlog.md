@@ -1,5 +1,34 @@
 # Backlog de produto
 
+## Plataforma de mapas e idiomas
+
+O Onde Alaga é a implantação brasileira voltada a alagamentos de uma
+plataforma de mapas que poderá atender outros serviços. Preservar no
+núcleo as capacidades de consulta territorial, visualização, filtros,
+camadas e evidências. Manter cada serviço responsável por sua taxonomia,
+formulários, regras de publicação e textos. Extrair configurações comuns
+conforme uma segunda implantação demonstrar o que precisa variar.
+
+**M3:** a interface usa inglês como idioma padrão quando a implantação não
+define um idioma. O Onde Alaga configura português do Brasil e permite
+alternar entre os dois. Nomes próprios, dados da consulta e textos das
+fontes preservam a grafia ou o idioma de origem.
+
+## Dados de exemplo opcionais
+
+A rota `/demo` oferece uma amostra fictícia isolada das ocorrências
+publicadas. A visita a essa página dispensa instalação e usa dados locais
+do frontend.
+
+Na entrega de administração, permitir que o administrador instale ou pule
+os exemplos no primeiro acesso e possa instalar ou remover o lote depois.
+Registrar um identificador de lote em cada registro de exemplo para
+permitir limpeza transacional com prévia dos itens afetados. Repetir uma
+instalação deve reutilizar o mesmo lote. A remoção deve preservar as
+ocorrências, fontes e evidências reais, inclusive quando uma referência
+for compartilhada com um exemplo. As consultas públicas e a ingestão
+devem distinguir registros de exemplo de registros operacionais.
+
 ## Consulta de ocorrências e histórico no mapa
 
 Na home, tentar identificar a cidade. Se houver apenas o estado, abrir o
@@ -35,6 +64,30 @@ houver estudo aplicável ao local e ao fenômeno, com cenário, período e fonte
 
 **Entrega:** registrar cobertura no M1 e aplicar essas regras de navegação
 e exibição no M3.
+
+O M3 já tem consulta municipal, filtros de período e, na API, totais por
+estado e município em `/api/occurrence-summary`. Resta conectar esses
+totais à navegação no mapa, da visão nacional até a consulta municipal.
+
+## Preferências de interface e conta
+
+Sem conta, guardar no navegador apenas escolhas explícitas, uma chave por
+preferência. Hoje isso inclui a seção de notícias, a expansão do mapa,
+a barra de ferramentas e a visibilidade das camadas. Filtros e links de
+visão compartilhada continuam na URL.
+
+Com autenticação disponível, guardar as preferências no banco, vinculadas
+ao identificador da sessão autenticada. No login, enviar somente as
+chaves alteradas enquanto anônimo. Essas escolhas substituem os valores
+das mesmas chaves na conta. As demais preferências da conta permanecem.
+Aplicar o lote em uma transação e limpar a fila local só depois da
+confirmação. Usar um identificador de lote por conta para tornar
+idempotente uma repetição da requisição.
+
+Após o login, salvar só a chave que mudou. Carregar a versão mais recente
+da conta ao iniciar a sessão e manter o cache de conta separado do
+armazenamento anônimo. Ao sair, descartar o cache autenticado da interface.
+Implementar a integração com o login do fluxo de colaboração.
 
 ## Relatos de alagamento enviados pela comunidade
 

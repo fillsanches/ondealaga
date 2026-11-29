@@ -1,5 +1,6 @@
 import os
 from contextlib import nullcontext
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -18,6 +19,16 @@ def test_list_occurrences_requires_a_valid_period() -> None:
         endpoint = "/localities/1/occurrences"
         assert client.get(endpoint).status_code == 422
         assert client.get(f"{endpoint}?year=2026&month=13").status_code == 422
+        assert client.get(f"{endpoint}?year=2026&end_month=3").status_code == 422
+        reversed_period = f"{endpoint}?year=2026&month=4&end_year=2026&end_month=3"
+        assert client.get(reversed_period).status_code == 422
+
+
+def test_public_api_serves_the_contract_and_legacy_alias() -> None:
+    with TestClient(app) as client:
+        assert client.get("/api/localities?name=a").status_code == 422
+        assert client.get("/localities?name=a").status_code == 422
+        assert client.get("/demo").status_code == 404
 
 
 @pytest.mark.skipif(
@@ -32,8 +43,8 @@ def test_public_page_filters_dates_and_reports_coverage(
         with engine.connect() as connection:
             locality_id = connection.execute(
                 text(
-                    "INSERT INTO localities (name, country_code) "
-                    "VALUES ('Public test city', 'BR') RETURNING id"
+                    "INSERT INTO localities (name, country_code, subdivision_code) "
+                    "VALUES ('Public test city', 'BR', 'SP') RETURNING id"
                 )
             ).scalar_one()
             source_id = connection.execute(
@@ -44,10 +55,11 @@ def test_public_page_filters_dates_and_reports_coverage(
                     """
                     INSERT INTO occurrences (
                         locality_id, event_type, occurred_year, occurred_month,
-                        location, location_precision
+                        location, location_precision, location_label, origin, published_at
                     ) VALUES (
                         :city, 'flood', 2026, 3,
-                        ST_SetSRID(ST_MakePoint(-46, -23), 4326)::geography, 'exact'
+                        ST_SetSRID(ST_MakePoint(-46, -23), 4326)::geography, 'exact',
+                        'Rua do Teste, Bairro Exemplo', 'community', '2026-04-01T12:00:00Z'
                     ) RETURNING id
                     """
                 ),
@@ -56,8 +68,10 @@ def test_public_page_filters_dates_and_reports_coverage(
             connection.execute(
                 text(
                     """
-                    INSERT INTO occurrences (locality_id, event_type, occurred_year)
-                    VALUES (:city, 'flood', 2026)
+                    INSERT INTO occurrences (
+                        locality_id, event_type, occurred_year, published_at
+                    )
+                    VALUES (:city, 'flood', 2026, '2026-05-01T12:00:00Z')
                     """
                 ),
                 {"city": locality_id},
@@ -89,10 +103,22 @@ def test_public_page_filters_dates_and_reports_coverage(
             adapter = SimpleNamespace(connect=lambda: nullcontext(connection))
             monkeypatch.setattr(public_occurrences, "public_engine", lambda: adapter)
 
-            endpoint = f"/localities/{locality_id}/occurrences"
+            endpoint = f"/api/localities/{locality_id}/occurrences"
             with TestClient(app) as client:
+                cities = client.get("/localities?name=public%20test%20city").json()
+                assert any(city["id"] == locality_id for city in cities)
+                address = "Rua do Teste, Bairro Exemplo, Public Test City"
+                results = client.get("/places", params={"q": address}).json()
+                assert [place["location_label"] for place in results] == [
+                    "Rua do Teste, Bairro Exemplo"
+                ]
+                filtered = client.get(
+                    endpoint, params={"year": 2026, "place": "Rua do Teste"}
+                ).json()
+                assert (filtered["total"], filtered["coverage"]) == (1, "partial")
                 march = client.get(f"{endpoint}?year=2026&month=3").json()
                 assert (march["total"], march["coverage"]) == (1, "full")
+                assert march["items"][0]["origin"] == "community"
                 assert march["items"][0]["occurred_day"] is None
                 assert march["items"][0]["geometry"] == {
                     "type": "Point",
@@ -101,18 +127,63 @@ def test_public_page_filters_dates_and_reports_coverage(
                 evidence = march["items"][0]["evidence"]
                 assert evidence[0]["original_url"] == "https://example.org/evidence"
 
+                span = client.get(
+                    endpoint,
+                    params={"year": 2026, "month": 2, "end_year": 2026, "end_month": 3},
+                ).json()
+                assert (span["total"], span["coverage"]) == (1, "full")
+                assert (span["starts_on"], span["ends_on"]) == (
+                    "2026-02-01",
+                    "2026-03-31",
+                )
+                whole_year_span = client.get(
+                    endpoint,
+                    params={
+                        "year": 2026,
+                        "month": 1,
+                        "end_year": 2026,
+                        "end_month": 12,
+                    },
+                ).json()
+                assert whole_year_span["total"] == 2
+
                 full_year = client.get(f"{endpoint}?year=2026&limit=1").json()
                 assert (full_year["total"], full_year["coverage"]) == (2, "partial")
                 assert full_year["next_after_id"] == occurrence_id
+                assert datetime.fromisoformat(full_year["latest_published_at"]) == (
+                    datetime.fromisoformat("2026-05-01T12:00:00Z")
+                )
                 next_page = client.get(
                     f"{endpoint}?year=2026&limit=1&after_id={occurrence_id}"
                 ).json()
                 assert next_page["total"] == 2
                 assert next_page["items"][0]["occurred_month"] is None
                 assert next_page["next_after_id"] is None
+                assert (
+                    next_page["latest_published_at"] == full_year["latest_published_at"]
+                )
+
+                summary = "/api/occurrence-summary?country=BR&year=2026"
+                assert client.get(summary).json() == [
+                    {
+                        "subdivision_code": "SP",
+                        "locality_id": None,
+                        "locality_name": None,
+                        "total": 2,
+                    }
+                ]
+                assert client.get(f"{summary}&subdivision=SP&month=3").json() == [
+                    {
+                        "subdivision_code": "SP",
+                        "locality_id": locality_id,
+                        "locality_name": "Public test city",
+                        "total": 1,
+                    }
+                ]
 
                 february = client.get(f"{endpoint}?year=2026&month=2").json()
                 assert (february["total"], february["coverage"]) == (0, "full")
+                assert february["latest_published_at"] is None
                 april = client.get(f"{endpoint}?year=2026&month=4").json()
                 assert (april["total"], april["coverage"]) == (0, "unknown")
                 missing_id = public_occurrences.MAX_BIGINT

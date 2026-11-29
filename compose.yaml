@@ -12,10 +12,27 @@ x-postgres: &postgres
     retries: 12
 
 services:
-  api:
-    build: .
+  web:
+    build:
+      context: .
+      target: web
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      target: api
+    ports:
+      - "127.0.0.1:8001:8000"
     environment:
       <<: *database-credentials
       POSTGRES_HOST: db

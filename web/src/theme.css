@@ -1,0 +1,26 @@
+:root {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--background);
+  font-synthesis: none;
+  --ink: #162a29;
+  --muted: #4e615f;
+  --background: #f4f7f2;
+  --primary: #086c5e;
+  --primary-soft: #eaf5f1;
+  --secondary: #245b89;
+  --secondary-strong: #183a5c;
+  --secondary-soft: #eaf3fb;
+  --accent: var(--primary);
+  --news-green: #063b34;
+  --news-blue: #163e64;
+  --news-teal: #125265;
+  --focus: #cb641e;
+  --border: #d8e3dc;
+  --surface: #fff;
+  --layout-gutter: 12px;
+  --layout-max: 96rem;
+  --radius: 8px;
+  --control-height: 40px;
+  --text-ui: .875rem;
+}
