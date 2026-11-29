@@ -28,7 +28,10 @@ function LocalitySearch({ period }) {
     const name = term.trim();
     if (name.length < 2) {
       request.current?.abort();
-      setResult({ message: t("Enter at least two characters.") });
+      setResult({ message: name
+        ? t('Enter at least two characters.')
+        : t('Enter a street, neighborhood, or city.'), invalid: true });
+      event.currentTarget.elements.city.focus();
       return;
     }
     request.current?.abort();
@@ -47,12 +50,18 @@ function LocalitySearch({ period }) {
     h('form', { onSubmit: search, role: 'search' },
       h('label', { htmlFor: 'city' }, t("Search by street, neighborhood, or city")),
       h('div', { className: 'input-row' },
-        h(Input, { id: 'city', type: 'search', value: term, placeholder: t("E.g. Pinheiros, São Paulo"), maxLength: 100,
-          onChange: event => setTerm(event.target.value) }),
+        h('div', { className: 'city-search-field' },
+          h('span', { className: 'city-search-waves', 'aria-hidden': true }),
+          h(Input, { id: 'city', type: 'search', value: term, placeholder: t("E.g. Pinheiros, São Paulo"), maxLength: 100,
+            'aria-invalid': result?.invalid || undefined,
+            'aria-describedby': result?.message ? 'city-search-message' : undefined,
+            onChange: event => { setTerm(event.target.value); if (result?.invalid) setResult(null); } }),
+        ),
         h(Button, { type: 'submit' }, t("Search")),
       ),
     ),
-    result?.message && h('p', { className: 'search-message', role: 'status' }, result.message),
+    result?.message && h('p', { id: 'city-search-message', className: 'search-message',
+      role: result.invalid ? 'alert' : 'status' }, result.message),
     result?.places && (result.places.length
       ? h('ul', { className: 'search-results', 'aria-label': t("Places found") },
           ...result.places.map(place => {
@@ -306,7 +315,7 @@ function App() {
   if (demo || localityId) return h(CityPage, { period, place, updatePeriod, defaultYear, view });
   if (pageTitle) return h(SitePage, { path });
   return h(React.Fragment, null,
-    !subdivision && h('section', { className: 'home-hero', id: 'pesquisar' },
+    path !== '/pesquisar' && h('section', { className: 'home-hero', id: 'pesquisar' },
       h(HomeBackground),
       h('div', { className: 'home' },
         h('h1', null, t("Where has it flooded?")),
@@ -316,7 +325,9 @@ function App() {
         h('a', { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
       ),
     ),
-    h(TerritorialSummary, { period, subdivision,
+    path === '/pesquisar' && h('div', { className: 'container national-search' },
+      h(LocalitySearch, { period })),
+    h(TerritorialSummary, { period, subdivision, showMap: path === '/pesquisar',
       filters: h(PeriodForm, { key: periodQuery(period).toString(), period, updatePeriod, defaultYear }) }),
     h(NewsStrip),
   );

@@ -48,6 +48,7 @@ export function SiteHeader() {
       ),
       h('nav', { className: 'account-links', 'aria-label': t("Account") },
         h('div', { className: 'site-language', role: 'group', 'aria-label': t('Language') },
+          h('span', { className: 'site-language-globe', 'aria-hidden': true }),
           ...languages.map(({ code, flag, label }) => h('button', {
             key: code, type: 'button', lang: code, title: label, 'aria-label': label,
             'aria-pressed': locale === code, onClick: () => { if (locale !== code) changeLocale(code); },
