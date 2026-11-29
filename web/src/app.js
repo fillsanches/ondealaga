@@ -1,12 +1,19 @@
+import { locale, t } from './i18n.js';
 import { demoLocality, demoPage } from './demo.js';
+import { HomeBackground } from './home-background.js';
 import { OccurrenceMap } from './map.js';
-import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeriod, safeEvidenceUrl } from './query.js';
+import { usePreference } from './preferences.js';
+import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeriod, safeEvidenceUrl, validRange, yearOptions } from './query.js';
+import { getPageTitle, NewsStrip, SiteHeader, SitePage } from './site-sections.js';
+import { Combobox } from './ui/combobox.js';
+import { AdSlot, Alert, Badge, Button, Card, Input, NativeSelect } from './ui/primitives.js';
 
 const { createElement: h, useCallback, useEffect, useRef, useState } = globalThis.React;
 const path = location.pathname;
+const pageTitle = getPageTitle(path);
 const demo = path === '/demo';
 const localityId = path.match(/^\/municipios\/(\d+)$/)?.[1];
-const typeLabels = { flood: 'Alagamento', flooding: 'Alagamento', inundation: 'Inundação', flash_flood: 'Enxurrada' };
+const typeLabels = { flood: t("Flood"), flooding: t("Flood"), inundation: t("Inundation"), flash_flood: t("Flash flood") };
 const localityTitle = locality => [locality.name, locality.subdivision_code].filter(Boolean).join(', ');
 
 function LocalitySearch({ period }) {
@@ -20,61 +27,114 @@ function LocalitySearch({ period }) {
     const name = term.trim();
     if (name.length < 2) {
       request.current?.abort();
-      setResult({ message: 'Digite pelo menos dois caracteres.' });
+      setResult({ message: t("Enter at least two characters.") });
       return;
     }
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setResult({ message: 'Buscando municípios…' });
+    setResult({ message: t("Searching for places…") });
     try {
-      const cities = await readJson(`/localities?${new URLSearchParams({ name })}`, controller.signal);
-      if (!controller.signal.aborted) setResult({ cities });
+      const places = await readJson(`/api/places?${new URLSearchParams({ q: name })}`, controller.signal);
+      if (!controller.signal.aborted) setResult({ places });
     } catch (error) {
       if (!controller.signal.aborted) setResult({ message: error.message });
     }
   }
 
-  return h('div', { className: 'city-search' },
+  return h(Card, { className: 'city-search' },
     h('form', { onSubmit: search, role: 'search' },
-      h('label', { htmlFor: 'city' }, 'Buscar município'),
+      h('label', { htmlFor: 'city' }, t("Search by street, neighborhood, or city")),
       h('div', { className: 'input-row' },
-        h('input', { id: 'city', type: 'search', value: term, placeholder: 'Ex.: São Paulo', maxLength: 100,
+        h(Input, { id: 'city', type: 'search', value: term, placeholder: t("E.g. Pinheiros, São Paulo"), maxLength: 100,
           onChange: event => setTerm(event.target.value) }),
-        h('button', { type: 'submit' }, 'Buscar'),
+        h(Button, { type: 'submit' }, t("Search")),
       ),
     ),
     result?.message && h('p', { className: 'search-message', role: 'status' }, result.message),
-    result?.cities && (result.cities.length
-      ? h('ul', { className: 'search-results', 'aria-label': 'Municípios encontrados' },
-          ...result.cities.map(city => h('li', { key: city.id },
-            h('a', { href: `/municipios/${city.id}?${periodQuery(period)}` }, `${localityTitle(city)} · ${city.country_code}`),
-          )))
-      : h('p', { className: 'search-message', role: 'status' }, 'Nenhum município cadastrado corresponde à busca.')),
+    result?.places && (result.places.length
+      ? h('ul', { className: 'search-results', 'aria-label': t("Places found") },
+          ...result.places.map(place => {
+            const params = periodQuery(period);
+            if (place.location_label) params.set('place', place.location_label);
+            return h('li', { key: `${place.id}:${place.location_label ?? ''}` },
+              h('a', { href: `/municipios/${place.id}?${params}` },
+                [place.location_label, localityTitle(place), place.country_code].filter(Boolean).join(' · ')),
+            );
+          }))
+      : h('p', { className: 'search-message', role: 'status' }, t("No registered place matches your search."))),
   );
 }
 
-function PeriodForm({ period, updatePeriod }) {
+function PeriodFields({ suffix, period, range = false }) {
+  const year = suffix ? period.endYear ?? period.year : period.year;
+  const month = suffix ? period.endMonth : period.month;
+  return h('div', { className: 'period-fields' },
+    h('div', { className: 'period-field period-year' },
+      h('label', { id: `year${suffix}-label`, htmlFor: `year${suffix}` },
+        t(suffix ? 'End year' : range ? 'Start year' : 'Year')),
+      h(Combobox, {
+        id: `year${suffix}`, name: `year${suffix}`, inputMode: 'numeric', pattern: '[1-9][0-9]{0,3}',
+        maxLength: 4, required: true, defaultValue: String(year), options: yearOptions(year),
+        'aria-labelledby': `year${suffix}-label`,
+      }),
+    ),
+    h('div', { className: 'period-field period-month' },
+      h('label', { htmlFor: `month${suffix}` }, t(suffix ? 'End month' : range ? 'Start month' : 'Month')),
+      h(NativeSelect, { id: `month${suffix}`, name: `month${suffix}`, defaultValue: month ?? '' },
+        h('option', { value: '' }, t(suffix ? 'Through December' : range ? 'From January' : 'Whole year')),
+        ...months.map((name, index) => h('option', { value: index + 1, key: name }, name)),
+      ),
+    ),
+  );
+}
+
+function PeriodForm({ period, updatePeriod, defaultYear }) {
+  const [range, setRange] = useState(period.endYear != null);
+  const [error, setError] = useState('');
+  const active = period.year !== defaultYear || period.month != null || period.endYear != null;
+  const icon = symbol => h('span', { 'aria-hidden': true }, symbol, ' ');
+
   function onSubmit(event) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    updatePeriod({ year: Number(values.get('year')), month: Number(values.get('month')) || null });
+    const next = { year: Number(values.get('year')), month: Number(values.get('month')) || null };
+    if (range) {
+      next.endYear = Number(values.get('year-end'));
+      next.endMonth = Number(values.get('month-end')) || null;
+      if (!validRange(next)) {
+        setError(t("The end of the range must be on or after the start."));
+        return;
+      }
+    }
+    setError('');
+    updatePeriod(next);
   }
 
-  return h('form', { className: 'period-form', onSubmit },
-    h('div', null,
-      h('label', { htmlFor: 'year' }, 'Ano'),
-      h('input', { id: 'year', name: 'year', type: 'number', min: 1, max: 9999, required: true, defaultValue: period.year }),
+  return h('form', { className: 'period-form', onSubmit, 'aria-label': t("Filter occurrences by period") },
+    h(PeriodFields, { suffix: '', period, range }),
+    range && h(PeriodFields, { suffix: '-end', period, range }),
+    h('div', { className: 'period-actions' },
+      h(Button, {
+        variant: 'outline', 'aria-expanded': range,
+        'aria-label': range ? t("Collapse date range") : t("Expand date range"),
+        onClick: () => { setRange(!range); setError(''); },
+      }, icon(range ? '›' : '‹'), t("Date range")),
+      h(Button, { type: 'submit' }, icon('↵'), t("Apply filter")),
+      active && h(Button, { variant: 'outline', onClick: () => {
+        setRange(false);
+        setError('');
+        updatePeriod({ year: defaultYear, month: null });
+      } }, icon('×'), t("Clear filter")),
     ),
-    h('div', null,
-      h('label', { htmlFor: 'month' }, 'Mês'),
-      h('select', { id: 'month', name: 'month', defaultValue: period.month ?? '' },
-        h('option', { value: '' }, 'Ano inteiro'),
-        ...months.map((month, index) => h('option', { value: index + 1, key: month }, month)),
-      ),
-    ),
-    h('button', { type: 'submit' }, 'Aplicar filtro'),
+    error && h('p', { className: 'period-error', role: 'alert' }, error),
   );
+}
+
+function formatPeriod({ year, month, endYear, endMonth }) {
+  const dateLabel = (year, number) => number ? t('{month} {year}', { month: months[number - 1], year }) : String(year);
+  if (endYear != null) return t('{start} to {end}', { start: dateLabel(year, month), end: dateLabel(endYear, endMonth) });
+  return month ? dateLabel(year, month) : t('Year {year}', { year });
 }
 
 function OccurrenceList({ items, selected, onSelect }) {
@@ -90,29 +150,33 @@ function OccurrenceList({ items, selected, onSelect }) {
           h('span', { className: 'occurrence-date' }, occurrenceDate(item)),
         ),
         h('div', { className: 'evidence' },
-          h('p', null, !item.geometry ? 'Localização no mapa indisponível' :
-            item.location_precision === 'approximate' ? 'Localização aproximada' : 'Localização registrada'),
+          h('p', null, !item.geometry ? t("Location unavailable on the map") :
+            item.location_precision === 'approximate' ? t("Approximate location") : t("Recorded location")),
           item.evidence.length ? h('ul', null, ...item.evidence.map((source, index) => {
             const href = safeEvidenceUrl(source.original_url);
             return h('li', { key: index }, href
               ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, source.source)
               : source.source);
-          })) : h('p', null, 'Sem links de evidência.'),
+          })) : h('p', null, t("No evidence links.")),
         ),
       ),
     );
   }));
 }
 
-function CityPage({ period, updatePeriod }) {
-  const [data, setData] = useState(null);
+function CityPage({ period, place, updatePeriod, defaultYear, view }) {
+  const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState(null);
+  const [expanded, setExpanded] = usePreference('mapExpanded', false);
   const request = useRef(null);
   const onSelect = useCallback(id => setSelected(id), []);
-  const params = periodQuery(period).toString();
+  const query = periodQuery(period);
+  if (place) query.set('place', place);
+  const params = query.toString();
+  const data = result?.params === params ? result.data : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,12 +185,11 @@ function CityPage({ period, updatePeriod }) {
     setLoadingMore(false);
     setSelected(null);
     if (demo) {
-      setData(demoPage(period));
+      setResult({ params, data: demoPage(period) });
       return () => controller.abort();
     }
-    setData(null);
-    readJson(`/localities/${localityId}/occurrences?${params}`, controller.signal)
-      .then(page => { if (!controller.signal.aborted) setData(page); })
+    readJson(`/api/localities/${localityId}/occurrences?${params}`, controller.signal)
+      .then(page => { if (!controller.signal.aborted) setResult({ params, data: page }); })
       .catch(failure => { if (!controller.signal.aborted) setError(failure.message); });
     return () => controller.abort();
   }, [params, retry]);
@@ -137,8 +200,10 @@ function CityPage({ period, updatePeriod }) {
     setLoadingMore(true);
     setError('');
     try {
-      const page = await readJson(`/localities/${localityId}/occurrences?${params}&after_id=${data.next_after_id}`, controller.signal);
-      if (!controller.signal.aborted) setData({ ...page, items: [...data.items, ...page.items] });
+      const page = await readJson(`/api/localities/${localityId}/occurrences?${params}&after_id=${data.next_after_id}`, controller.signal);
+      if (!controller.signal.aborted) {
+        setResult({ params, data: { ...page, items: [...data.items, ...page.items] } });
+      }
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure.message);
     } finally {
@@ -146,69 +211,105 @@ function CityPage({ period, updatePeriod }) {
     }
   }
 
-  const locality = data?.locality || (demo ? demoLocality : null);
+  const locality = result?.data.locality || (demo ? demoLocality : null);
   useEffect(() => {
-    document.title = locality ? `Onde alaga em ${locality.name} | Onde Alaga` : 'Onde Alaga | Histórico de alagamentos';
+    document.title = locality ? t('Flood history in {city} | Onde Alaga', { city: locality.name }) : t('Onde Alaga | Flood history');
   }, [locality]);
 
   return h(React.Fragment, null,
-    h('div', { className: 'page-intro' },
-      h('div', null,
-        h('a', { href: `/?${params}`, className: 'back-link' }, '← Buscar outra cidade'),
-        h('h1', null, locality ? localityTitle(locality) : 'Histórico do município'),
-        demo && h('p', { className: 'demo-note' }, 'Demonstração com dados fictícios'),
-      ),
-      h(PeriodForm, { key: params, period, updatePeriod }),
-    ),
-    !data && !error && h('p', { role: 'status' }, 'Carregando ocorrências…'),
-    error && h('div', { className: 'error', role: 'alert' },
-      error, ' ', !data && h('button', { onClick: () => setRetry(value => value + 1) }, 'Tentar novamente'),
-    ),
-    data && h('div', { className: 'dashboard' },
-      h('aside', { className: 'records-card', 'aria-label': 'Ocorrências registradas' },
-        h('div', { className: 'records-summary' },
-          h('p', { className: `coverage ${data.coverage}` }, coverageLabels[data.coverage]),
-          h('div', { className: 'total', role: 'status' },
-            h('strong', null, new Intl.NumberFormat('pt-BR').format(data.total)),
-            h('span', null, data.total === 1 ? 'ocorrência registrada' : 'ocorrências registradas'),
+    h('div', { className: 'city-content' },
+      h('div', { className: 'container' },
+        h('div', { className: 'page-intro' },
+          h('div', { className: 'location-heading' },
+            h('a', { href: `/?${params}`, className: 'back-link city-switch',
+              title: t("Search another city"), 'aria-label': t("Search another city") }, t("← Change city")),
+            h('h1', { className: 'city-title' }, locality ? localityTitle(locality) : t("Municipal history")),
+            place && h('p', { className: 'place-filter' }, place, ' · ',
+              h('a', { href: `/municipios/${localityId}?${periodQuery(period)}` }, t("View the whole municipality"))),
+            demo && h('span', { className: 'demo-note', title: t("Demo with fictional data") }, t("Fictional data")),
           ),
-          h('p', { className: 'period-label' }, period.month ? `${months[period.month - 1]} de ${period.year}` : `Ano de ${period.year}`),
+          h(PeriodForm, { key: params, period, updatePeriod, defaultYear }),
         ),
-        data.items.length
-          ? h(OccurrenceList, { items: data.items, selected, onSelect })
-          : h('p', { className: 'empty' }, data.coverage === 'unknown'
-              ? 'Não há registros nem cobertura conhecida neste período.'
-              : 'Nenhuma ocorrência encontrada nas fontes consultadas para este período.'),
-        data.next_after_id !== null && h('button', { className: 'more', onClick: loadMore, disabled: loadingMore },
-          loadingMore ? 'Carregando…' : 'Carregar mais ocorrências'),
+        !data && !error && h('p', { role: 'status' }, t("Loading occurrences…")),
+        error && h(Alert, { className: 'error' },
+          error, ' ', !data && h(Button, { variant: 'outline', onClick: () => setRetry(value => value + 1) }, t("Try again")),
+        ),
       ),
-      h(OccurrenceMap, { items: data.items, selected, onSelect }),
+      result && h('div', { className: expanded ? 'dashboard' : 'container dashboard', 'data-expanded': expanded },
+        h('div', { className: 'records-column', id: 'map-records' },
+          data && h(Card, { as: 'aside', className: 'records-card', 'aria-label': t("Recorded occurrences") },
+            h('div', { className: 'records-summary' },
+              h(Badge, { className: `coverage ${data.coverage}` }, coverageLabels[data.coverage]),
+              place && h('p', { className: 'coverage-detail' }, t("Municipal coverage")),
+              h('div', { className: 'total', role: 'status' },
+                h('strong', null, new Intl.NumberFormat(locale).format(data.total)),
+                h('span', null, data.total === 1 ? t("recorded occurrence") : t("recorded occurrences")),
+              ),
+              h('p', { className: 'period-label' }, formatPeriod(period)),
+            ),
+            data.items.length
+              ? h(OccurrenceList, { items: data.items, selected, onSelect })
+              : h('p', { className: 'empty' }, data.coverage === 'unknown'
+                  ? t("No records or known coverage for this period.")
+                  : t("No occurrences found in the sources consulted for this period.")),
+            data.next_after_id !== null && h(Button, { variant: 'outline', className: 'more', onClick: loadMore, disabled: loadingMore },
+              loadingMore ? t("Loading…") : t("Load more occurrences")),
+          ),
+          h('div', { className: 'records-ads' }, h(AdSlot), h(AdSlot)),
+        ),
+        h(OccurrenceMap, {
+          items: data?.items, loading: !data && !error, selected: data ? selected : null,
+          onSelect, view, expanded, latestPublishedAt: data?.latest_published_at,
+          total: data?.total, toggleExpanded: () => setExpanded(!expanded),
+        }),
+      ),
     ),
+    h(NewsStrip, { key: locality?.id ?? locality?.name ?? 'country', locality }),
   );
 }
 
 function App() {
   const defaultYear = demo ? 2026 : new Date().getFullYear();
-  const [period, setPeriod] = useState(() => readPeriod(location.search, defaultYear));
+  const [search, setSearch] = useState(location.search);
+  const period = readPeriod(search, defaultYear);
+  const params = new URLSearchParams(search);
+  const place = localityId ? params.get('place')?.slice(0, 500) : null;
+  const view = params.get('view');
   useEffect(() => {
-    const onLocation = () => setPeriod(readPeriod(location.search, defaultYear));
+    const onLocation = () => setSearch(location.search);
     addEventListener('popstate', onLocation);
     return () => removeEventListener('popstate', onLocation);
-  }, [defaultYear]);
+  }, []);
+
+  useEffect(() => {
+    if (pageTitle) document.title = `${pageTitle} | Onde Alaga`;
+    else if (!demo && !localityId) document.title = t('Onde Alaga | Flood history');
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   function updatePeriod(next) {
-    const query = `?${periodQuery(next)}`;
+    const params = periodQuery(next);
+    if (place) params.set('place', place);
+    const query = `?${params}`;
     if (location.search !== query) history.pushState(null, '', query);
-    setPeriod(next);
+    setSearch(query);
   }
 
-  if (demo || localityId) return h(CityPage, { period, updatePeriod });
-  return h('section', { className: 'home' },
-    h('h1', null, 'Onde já alagou?'),
-    h('p', { className: 'home-summary' }, 'Consulte o histórico por município e período. Confira as evidências e a cobertura das fontes.'),
-    h(LocalitySearch, { period }),
-    h('a', { className: 'back-link', href: '/demo' }, 'Explorar o mapa de demonstração →'),
+  if (demo || localityId) return h(CityPage, { period, place, updatePeriod, defaultYear, view });
+  if (pageTitle) return h(SitePage, { path });
+  return h(React.Fragment, null,
+    h('section', { className: 'home-hero', id: 'pesquisar' },
+      h(HomeBackground),
+      h('div', { className: 'home' },
+        h('h1', null, t("Where has it flooded?")),
+        h('p', { className: 'home-summary' }, t("Browse records by municipality and period. Review the evidence and source coverage.")),
+        h(LocalitySearch, { period }),
+        h('a', { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
+      ),
+    ),
+    h(NewsStrip),
   );
 }
 
+globalThis.ReactDOM.createRoot(document.getElementById('site-header')).render(h(SiteHeader));
 globalThis.ReactDOM.createRoot(document.getElementById('app')).render(h(App));

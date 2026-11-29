@@ -1,68 +1,184 @@
-const { createElement: h, useEffect, useRef, useState } = globalThis.React;
-const L = globalThis.L;
-const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+import { locale, t } from './i18n.js';
+import { brazilMaskRings, countryAt } from './map-geography.js';
+import { MAX_MAP_ZOOM, readMapView } from './map-view.js';
+import { usePreference } from './preferences.js';
+import { MapAction, MapActions } from './ui/map-actions.js';
+import { MapContext } from './ui/map-context.js';
 
-export function OccurrenceMap({ items, selected, onSelect }) {
+const { createElement: h, useEffect, useId, useRef, useState } = globalThis.React;
+const L = globalThis.L;
+const attribution = `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ${t('Standard map')}`;
+const markerColors = { system: '#08766a', community: '#2455a4' };
+const publicationDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
+
+export function OccurrenceMap({ items, loading, selected, onSelect, expanded, toggleExpanded, view, latestPublishedAt, total }) {
   const container = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
+  const mask = useRef(null);
+  const layersPanelId = useId();
+  const appliedView = useRef(null);
+  const framed = useRef(false);
+  const [context, setContext] = useState(null);
   const [tilesFailed, setTilesFailed] = useState(false);
-  const plotted = items.filter(item => item.geometry).length;
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [showSystem, setShowSystem] = usePreference('mapShowSystem', true);
+  const [showCommunity, setShowCommunity] = usePreference('mapShowCommunity', true);
+  const [showCoverage, setShowCoverage] = usePreference('mapShowCoverage', true);
+  const visibleItems = items?.filter(item => item.geometry
+    && (item.origin === 'community' ? showCommunity : showSystem));
 
   useEffect(() => {
     if (!L) return;
-    const instance = L.map(container.current, { scrollWheelZoom: false });
+    const instance = L.map(container.current, {
+      scrollWheelZoom: true, maxZoom: MAX_MAP_ZOOM, worldCopyJump: true,
+    });
     instance.setView([-14, -52], 4);
+    instance.attributionControl.setPrefix(false);
     map.current = instance;
     const template = document.querySelector('meta[name="map-tiles"]')?.content;
     if (template) {
-      L.tileLayer(template, { attribution, maxZoom: 19 })
+      L.tileLayer(template, { attribution, maxZoom: MAX_MAP_ZOOM })
         .on('tileerror', () => setTilesFailed(true))
         .on('tileload', () => setTilesFailed(false))
         .addTo(instance);
     }
+    const rings = brazilMaskRings(globalThis.countryCoder?.feature('BR')?.geometry);
+    if (rings.length) {
+      const pane = instance.createPane('coverageMask');
+      pane.classList.add('map-coverage-mask');
+      mask.current = L.polygon(rings, {
+        pane: 'coverageMask', interactive: false, stroke: false,
+        fillColor: '#888', fillOpacity: 1, fillRule: 'evenodd',
+      }).addTo(instance);
+    }
+    instance.on('click movestart zoomstart resize', () => setContext(null));
     layer.current = L.layerGroup().addTo(instance);
-    return () => instance.remove();
+    const resize = new ResizeObserver(() => instance.invalidateSize({ animate: false }));
+    resize.observe(container.current);
+    return () => {
+      resize.disconnect();
+      instance.remove();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!mask.current) return;
+    if (showCoverage) map.current.addLayer(mask.current);
+    else map.current.removeLayer(mask.current);
+  }, [showCoverage]);
 
   useEffect(() => {
     if (!layer.current) return;
     layer.current.clearLayers();
-    const features = items.filter(item => item.geometry).map(item => ({
-      type: 'Feature', geometry: item.geometry, properties: { id: item.id },
+    const features = (visibleItems ?? []).map(item => ({
+      type: 'Feature', geometry: item.geometry, properties: {
+        id: item.id, origin: item.origin === 'community' ? 'community' : 'system',
+      },
     }));
     const geo = L.geoJSON(features, {
-      style: { color: '#167369', weight: 3, fillOpacity: 0.25 },
-      pointToLayer: (_feature, point) => L.circleMarker(point, {
-        radius: 8, color: '#ffffff', weight: 2, fillColor: '#08766a', fillOpacity: 1,
+      style: feature => ({ color: markerColors[feature.properties.origin], weight: 3, fillOpacity: 0.25 }),
+      pointToLayer: (feature, point) => L.circleMarker(point, {
+        radius: 8, color: '#ffffff', weight: 2, fillColor: markerColors[feature.properties.origin], fillOpacity: 1,
       }),
       onEachFeature: (feature, marker) => marker.on('click', () => onSelect(feature.properties.id)),
     }).addTo(layer.current);
-    if (features.length) map.current.fitBounds(geo.getBounds(), { padding: [40, 40], maxZoom: 14 });
-    else map.current.setView([-14, -52], 4);
-  }, [items, onSelect]);
+    const camera = readMapView(view);
+    if (camera) {
+      if (view !== appliedView.current) map.current.setView([camera.lat, camera.lng], camera.zoom);
+    } else if (!framed.current && features.length) {
+      map.current.fitBounds(geo.getBounds(), { padding: [40, 40], maxZoom: 14 });
+    }
+    if (items) framed.current = true;
+    appliedView.current = view;
+  }, [items, onSelect, view, showSystem, showCommunity]);
 
   useEffect(() => {
     if (!layer.current) return;
     layer.current.eachLayer(geo => geo.eachLayer(marker => {
       const active = marker.feature.properties.id === selected;
-      marker.setStyle({ fillColor: active ? '#ffad62' : '#08766a' });
+      marker.setStyle({ fillColor: active ? '#ffad62' : markerColors[marker.feature.properties.origin], weight: active ? 4 : 2 });
+      marker.setRadius?.(active ? 11 : 8);
       if (active) {
         marker.bringToFront();
         const center = marker.getLatLng ? marker.getLatLng() : marker.getBounds().getCenter();
         map.current.panTo(center);
       }
     }));
-  }, [items, selected]);
+  }, [items, selected, view, showSystem, showCommunity]);
 
-  return h('section', { className: 'map-card', 'aria-label': 'Mapa de ocorrências' },
+  function getView() {
+    if (!map.current) return null;
+    const { lat, lng } = map.current.getCenter().wrap();
+    return { lat, lng, zoom: map.current.getZoom() };
+  }
+
+  function showContext(position) {
+    const point = map.current.containerPointToLatLng(position).wrap();
+    setContext({ position, point, country: countryAt(point) });
+  }
+
+  function openMouseContext(event) {
+    event.preventDefault();
+    if (map.current) showContext(map.current.mouseEventToContainerPoint(event.nativeEvent));
+  }
+
+  function openKeyboardContext(event) {
+    if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+    event.preventDefault();
+    if (map.current) showContext(map.current.getSize().divideBy(2));
+  }
+
+  function dismissContext() {
+    setContext(null);
+    container.current.focus({ preventScroll: true });
+  }
+
+  return h('section', { className: 'map-card', 'aria-label': t("Occurrence map") },
     h('div', { className: 'map-shell' },
-      h('div', { className: 'map', ref: container, 'aria-label': 'Mapa interativo' }),
-      (!L || tilesFailed) && h('p', { className: 'map-notice' }, 'Mapa base indisponível. Consulte a lista.'),
+      h('div', { className: 'map', ref: container, 'aria-label': t("Interactive map"),
+        onContextMenu: openMouseContext, onKeyDown: openKeyboardContext }),
+      h(MapAction, {
+        icon: expanded ? 'fullscreen-exit' : 'arrows-fullscreen',
+        label: expanded ? t("Restore map width") : t("Expand the map"),
+        'aria-controls': 'map-records', 'aria-expanded': !expanded,
+        'data-map-expand': true, onClick: toggleExpanded,
+      }),
+      h('div', { className: 'map-layer-control' },
+        h(MapAction, {
+          icon: 'layers', label: t("Map layers"),
+          'aria-controls': layersPanelId, 'aria-expanded': layersOpen,
+          onClick: () => setLayersOpen(value => !value),
+        }),
+        h('fieldset', { className: 'map-layers', id: layersPanelId, hidden: !layersOpen },
+          h('legend', null, t("Layers")),
+          h('label', null, h('input', { type: 'checkbox', checked: showSystem,
+            onChange: event => setShowSystem(event.target.checked) }), t("System records")),
+          h('label', null, h('input', { type: 'checkbox', checked: showCommunity,
+            onChange: event => setShowCommunity(event.target.checked) }), t("Community reports")),
+          h('label', null, h('input', { type: 'checkbox', checked: showCoverage,
+            disabled: !mask.current, onChange: event => setShowCoverage(event.target.checked) }),
+          t("Brazil coverage boundary")),
+        ),
+      ),
+      (!L || tilesFailed) && h('p', { className: 'map-notice' }, t("Base map unavailable. See the list.")),
+      h(MapActions, { getView }),
+      context && h(MapContext, { key: `${context.position.x},${context.position.y}`, context,
+        center: point => { dismissContext(); map.current.panTo(point); }, dismiss: dismissContext }),
     ),
     h('div', { className: 'map-footer' },
-      h('span', null, h('i', { className: 'map-key', 'aria-hidden': true }), 'Ocorrência localizada'),
-      h('span', null, `${plotted} de ${items.length} registros no mapa`),
+      h('div', { className: 'map-legend' },
+        showSystem && h('span', null, h('i', { className: 'map-key', 'aria-hidden': true }), t("System")),
+        showCommunity && h('span', null, h('i', { className: 'map-key community', 'aria-hidden': true }), t("Community")),
+        showCoverage && mask.current && h('span', null, t("Gray indicates an area outside Brazilian coverage")),
+      ),
+      h('div', { className: 'map-summary' },
+        h('span', null, items ? t('{visible} of {total} records on the map', { visible: visibleItems.length, total: total ?? items.length })
+          : loading ? t("Updating occurrences") : t("Occurrences unavailable")),
+        items && h('span', null, t("Latest entry: "), latestPublishedAt
+          ? h('time', { dateTime: latestPublishedAt }, publicationDate.format(new Date(latestPublishedAt)))
+          : t("no recorded date")),
+      ),
     ),
   );
 }
