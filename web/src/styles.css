@@ -11,6 +11,10 @@ button, input, select { font: inherit; }
 .account-links { display: flex; align-items: center; align-self: start; gap: 2px; padding: 3px 5px 4px 11px; border-end-start-radius: 16px; background: var(--secondary-strong); }
 .account-links a { display: inline-flex; align-items: center; min-height: 28px; padding-inline: 7px; border-radius: 5px; color: #fff; font-size: .75rem; font-weight: 650; text-decoration: none; }
 .account-links a:last-child, .account-links a[aria-current='page'], .account-links a:hover { background: #ffffff21; }
+.site-language { display: flex; align-items: center; gap: 2px; }
+.site-language button { display: grid; place-items: center; width: 26px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; cursor: pointer; }
+.site-language button[aria-pressed='true'], .site-language button:hover { border-color: #ffffff6b; background: #ffffff21; }
+.site-language img { display: block; border-radius: 2px; }
 .wordmark { position: relative; display: block; width: 162px; height: 33px; overflow: hidden; flex-shrink: 0; }
 .wordmark img { position: absolute; width: 189px; height: auto; left: -14px; top: -16px; }
 .site-navigation { display: flex; align-items: center; gap: clamp(11px, 1.8vw, 24px); margin-inline-start: auto; }
@@ -152,7 +156,6 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
 .news-arrow-icon::before { content: ''; background: currentColor; mask: var(--news-arrow-icon) center / contain no-repeat; }
 .news-collapse { position: absolute; inset-block-start: 3px; inset-inline-end: calc(100% + 7px); }
 .news-track[data-collapsed='true'] { min-height: 39px; }
-.site-language { align-self: center; background: var(--secondary-strong); color: #fff; border: 1px solid #ffffff6b; border-radius: 4px; min-height: 26px; font-size: .69rem; }
 .news-list { display: grid; grid-auto-flow: column; grid-auto-columns: 30%; gap: 12px; list-style: none; margin: 0; padding: 3px 3px 9px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; }
 .news-list li { min-width: 0; scroll-snap-align: start; }
 .news-card { --news-tone: var(--news-green); position: relative; isolation: isolate; aspect-ratio: 3 / 2; border-radius: var(--radius); overflow: hidden; color: white; background: var(--news-tone); }

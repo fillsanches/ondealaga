@@ -2,6 +2,7 @@ import { cp, mkdir } from 'node:fs/promises';
 
 await mkdir('dist/assets/vendor', { recursive: true });
 await mkdir('dist/assets/vendor/icons', { recursive: true });
+await mkdir('dist/assets/vendor/flags', { recursive: true });
 await cp('index.html', 'dist/index.html');
 await cp('src', 'dist/assets', { recursive: true });
 
@@ -15,6 +16,9 @@ const vendorFiles = {
   'leaflet/dist/images': 'images',
   'leaflet/LICENSE': 'leaflet-license.txt',
   'bootstrap-icons/LICENSE': 'bootstrap-icons-license.txt',
+  'flag-icons/LICENSE': 'flag-icons-license.txt',
+  'flag-icons/flags/4x3/br.svg': 'flags/br.svg',
+  'flag-icons/flags/4x3/us.svg': 'flags/us.svg',
   '@rapideditor/country-coder/dist/country-coder.iife.js': 'country-coder.js',
   '@rapideditor/country-coder/LICENSE.md': 'country-coder-license.txt',
 };

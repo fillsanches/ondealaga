@@ -14,6 +14,10 @@ const navigation = [
 ];
 
 const accountLinks = [[t("Sign in"), '/entrar'], [t("Sign up"), '/cadastrar']];
+const languages = [
+  { code: 'pt-BR', flag: 'br', label: 'Português do Brasil' },
+  { code: 'en', flag: 'us', label: 'English' },
+];
 const currentPage = href => {
   const pathname = location.pathname;
   return href === pathname || (href === '/pesquisar' && pathname === '/')
@@ -43,10 +47,11 @@ export function SiteHeader() {
         }, label)),
       ),
       h('nav', { className: 'account-links', 'aria-label': t("Account") },
-        h('select', { className: 'site-language', value: locale, 'aria-label': t('Language'),
-          onChange: event => changeLocale(event.target.value) },
-          h('option', { value: 'pt-BR', lang: 'pt-BR' }, 'PT-BR'),
-          h('option', { value: 'en', lang: 'en' }, 'EN'),
+        h('div', { className: 'site-language', role: 'group', 'aria-label': t('Language') },
+          ...languages.map(({ code, flag, label }) => h('button', {
+            key: code, type: 'button', lang: code, title: label, 'aria-label': label,
+            'aria-pressed': locale === code, onClick: () => { if (locale !== code) changeLocale(code); },
+          }, h('img', { src: `/assets/vendor/flags/${flag}.svg`, alt: '', width: 20, height: 15 }))),
         ),
         ...accountLinks.map(([label, href]) => h('a', {
           key: href, href, 'aria-current': currentPage(href),
