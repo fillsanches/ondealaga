@@ -12,6 +12,7 @@
 !web/package-lock.json
 !web/build.mjs
 !web/index.html
+!web/nginx.conf
 !web/src/
 !web/src/**
 !web/tests/

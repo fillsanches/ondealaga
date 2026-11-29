@@ -10,10 +10,10 @@ def insert_proposal(connection: Connection, proposal: OccurrenceProposal) -> int
             """
             INSERT INTO occurrence_proposals (
                 locality_id, event_type, occurred_year, occurred_month,
-                occurred_day, location_label
+                occurred_day, location_label, origin
             ) VALUES (
                 :locality_id, :event_type, :occurred_year, :occurred_month,
-                :occurred_day, :location_label
+                :occurred_day, :location_label, :origin
             ) RETURNING id
             """
         ),
@@ -24,6 +24,7 @@ def insert_proposal(connection: Connection, proposal: OccurrenceProposal) -> int
             "occurred_month": proposal.occurred_month,
             "occurred_day": proposal.occurred_day,
             "location_label": proposal.location_label,
+            "origin": proposal.origin,
         },
     ).scalar_one()
     if proposal.evidence:

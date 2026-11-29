@@ -1,19 +1,20 @@
-from calendar import monthrange
-from datetime import date
-from functools import lru_cache
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel
-from sqlalchemy import Engine, create_engine
 
 from app.domain.coverage import CoverageStatus, classify_coverage
-from app.infrastructure.database import database_url
+from app.domain.occurrence_period import OccurrencePeriod, occurrence_period
+from app.domain.proposals import OccurrenceOrigin
+from app.infrastructure.database import public_engine
 from app.infrastructure.public_occurrences import (
     get_locality,
     list_coverage_intervals,
     list_public_occurrences,
     search_localities,
+    search_places,
+    summarize_public_occurrences,
 )
 
 MAX_BIGINT = 2**63 - 1
@@ -27,6 +28,10 @@ class LocalityResponse(BaseModel):
     subdivision_code: str | None
 
 
+class PlaceResponse(LocalityResponse):
+    location_label: str | None = None
+
+
 class EvidenceResponse(BaseModel):
     source: str
     original_url: str
@@ -36,6 +41,7 @@ class EvidenceResponse(BaseModel):
 class OccurrenceResponse(BaseModel):
     id: int
     event_type: str
+    origin: OccurrenceOrigin
     occurred_year: int
     occurred_month: int | None
     occurred_day: int | None
@@ -51,13 +57,44 @@ class OccurrencePage(BaseModel):
     ends_on: date
     coverage: CoverageStatus
     total: int
+    latest_published_at: datetime | None
     items: list[OccurrenceResponse]
     next_after_id: int | None
 
 
-@lru_cache(maxsize=1)
-def public_engine() -> Engine:
-    return create_engine(database_url(), isolation_level="REPEATABLE READ")
+class OccurrenceGroup(BaseModel):
+    subdivision_code: str | None
+    locality_id: int | None
+    locality_name: str | None
+    total: int
+
+
+def query_period(
+    year: int, month: int | None, end_year: int | None, end_month: int | None
+) -> OccurrencePeriod:
+    try:
+        return occurrence_period(year, month, end_year, end_month)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.get("/occurrence-summary")
+def get_occurrence_summary(
+    country: Annotated[str, Query(pattern=r"^[A-Z]{2}$")],
+    year: Annotated[int, Query(ge=1, le=9999)],
+    subdivision: Annotated[str | None, Query(pattern=r"^[A-Z0-9-]{1,16}$")] = None,
+    month: Annotated[int | None, Query(ge=1, le=12)] = None,
+    end_year: Annotated[int | None, Query(ge=1, le=9999)] = None,
+    end_month: Annotated[int | None, Query(ge=1, le=12)] = None,
+) -> list[OccurrenceGroup]:
+    period = query_period(year, month, end_year, end_month)
+    with public_engine().connect() as connection:
+        return [
+            OccurrenceGroup.model_validate(dict(row))
+            for row in summarize_public_occurrences(
+                connection, country, subdivision, period
+            )
+        ]
 
 
 @router.get("/localities")
@@ -76,26 +113,50 @@ def find_localities(
         ]
 
 
+@router.get("/places")
+def find_places(
+    q: Annotated[str, Query(min_length=2, max_length=100)],
+) -> list[PlaceResponse]:
+    parts = [part.strip() for part in q.split(",") if part.strip()]
+    if not parts or len(",".join(parts)) < 2:
+        return []
+    city = parts.pop() if len(parts) > 1 else ""
+    with public_engine().connect() as connection:
+        localities = [] if city else search_localities(connection, parts[0])
+        places = search_places(connection, parts, city)
+    results = [*localities, *places][:20]
+    return [PlaceResponse.model_validate(dict(row)) for row in results]
+
+
 @router.get("/localities/{locality_id}/occurrences")
 def get_occurrences(
     locality_id: Annotated[int, Path(ge=1, le=MAX_BIGINT)],
     year: Annotated[int, Query(ge=1, le=9999)],
     month: Annotated[int | None, Query(ge=1, le=12)] = None,
+    end_year: Annotated[int | None, Query(ge=1, le=9999)] = None,
+    end_month: Annotated[int | None, Query(ge=1, le=12)] = None,
     after_id: Annotated[int, Query(ge=0, le=MAX_BIGINT)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    place: Annotated[str, Query(max_length=500)] = "",
 ) -> OccurrencePage:
-    first_month = month if month is not None else 1
-    last_month = month if month is not None else 12
-    starts_on = date(year, first_month, 1)
-    ends_on = date(year, last_month, monthrange(year, last_month)[1])
+    period = query_period(year, month, end_year, end_month)
+    starts_on, ends_on = period.starts_on, period.ends_on
 
     with public_engine().connect() as connection:
         locality = get_locality(connection, locality_id)
         if locality is None:
             raise HTTPException(status_code=404, detail="Localidade não encontrada.")
         intervals = list_coverage_intervals(connection, locality_id, starts_on, ends_on)
-        total, rows = list_public_occurrences(
-            connection, locality_id, year, month, after_id=after_id, limit=limit + 1
+        total, latest_published_at, rows = list_public_occurrences(
+            connection,
+            locality_id,
+            starts_on.year,
+            period.first_month,
+            end_year=ends_on.year,
+            end_month=period.last_month,
+            after_id=after_id,
+            limit=limit + 1,
+            place=place.strip(),
         )
 
     items = [OccurrenceResponse.model_validate(dict(row)) for row in rows[:limit]]
@@ -105,6 +166,7 @@ def get_occurrences(
         ends_on=ends_on,
         coverage=classify_coverage(starts_on, ends_on, intervals),
         total=total,
+        latest_published_at=latest_published_at,
         items=items,
         next_after_id=items[-1].id if len(rows) > limit else None,
     )

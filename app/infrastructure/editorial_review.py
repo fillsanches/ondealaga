@@ -30,10 +30,10 @@ class PostgresReviewStore:
                 """
                 INSERT INTO occurrences (
                     locality_id, event_type, occurred_year, occurred_month,
-                    occurred_day, location_label
+                    occurred_day, location_label, origin
                 )
                 SELECT locality_id, event_type, occurred_year, occurred_month,
-                       occurred_day, location_label
+                       occurred_day, location_label, origin
                 FROM occurrence_proposals WHERE id = :id
                 RETURNING id
                 """
