@@ -108,6 +108,23 @@ servem à consulta. IDs de localidades e referências oficiais identificam
 os registros, e os números, coordenadas e precisões informados continuam
 associados às respectivas ocorrências.
 
+### Perfis de busca por país
+
+O país principal e os países habilitados são opções da implantação.
+A busca consulta os países habilitados e usa o `country_code` da
+localidade para escolher o perfil de cada resultado. Em caso de
+homônimos, os resultados permanecem separados. Entre correspondências
+equivalentes, o país principal aparece primeiro. A API também aceita
+`country` para restringir a busca a um país habilitado.
+
+Os perfis ficam em `app/domain/address_profiles.py`. Cada perfil pode
+definir equivalências para tokens inteiros ou só para o último token
+do logradouro. No perfil dos EUA, por exemplo, `St.` no fim equivale a
+`Street`, preservando `St.` no começo de nomes como `St. Louis`.
+A migração adiciona a função PostgreSQL que aplica o perfil fornecido
+pela API e preserva a assinatura anterior. Adicionar novas abreviações
+ao catálogo dispensa uma nova migração.
+
 ## Consequências
 
 Os vínculos das ocorrências usam o identificador interno da localidade. Para
