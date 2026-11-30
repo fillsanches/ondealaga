@@ -49,6 +49,14 @@ export function visibleNews(published, locality) {
   }));
 }
 
+export function newsEdition(published) {
+  const byUrl = new Map(articles.map(article => [article.url, article]));
+  for (const article of published) byUrl.set(article.url, article);
+  return [...byUrl.values()].filter(article => article.country === country)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((article, index) => ({ ...article, image: article.image ?? fallbackNewsImage(index) }));
+}
+
 export function selectNews(items, locality) {
   const nation = locality?.country_code ?? country;
   const subdivision = locality?.subdivision_code;

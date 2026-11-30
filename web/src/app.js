@@ -88,7 +88,9 @@ function LocalitySearch({ period, capitalCode }) {
                 [place.location_label, localityTitle(place), place.country_code].filter(Boolean).join(' · ')),
             );
           }))
-      : h('p', { className: 'search-message', role: 'status' }, t("No registered data matches your search."))),
+      : h('p', { className: 'search-message search-empty', role: 'status' },
+          h('span', { className: 'search-empty-icon', 'aria-hidden': true }),
+          t("No registered data matches your search."))),
   );
 }
 

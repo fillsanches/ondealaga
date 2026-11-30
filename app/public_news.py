@@ -13,11 +13,12 @@ def get_news(
     country: Annotated[str, Query(pattern=r"^[A-Z]{2}$")] = "BR",
     state: Annotated[str | None, Query(max_length=32)] = None,
     city: Annotated[str | None, Query(max_length=160)] = None,
+    all_regions: bool = False,
 ) -> list[dict]:
     if state is not None:
         state = state.removeprefix(f"{country}-")
     with public_engine().connect() as connection:
-        return list_articles(connection, country, state, city)
+        return list_articles(connection, country, state, city, all_regions=all_regions)
 
 
 @router.get("/{slug}")

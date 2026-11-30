@@ -30,7 +30,7 @@ const mapIcons = [
   'arrows-fullscreen', 'fullscreen-exit', 'geo-alt', 'bookmark',
   'star', 'share', 'send', 'speedometer2', 'tools', 'dash-lg', 'layers',
   'chevron-left', 'chevron-right', 'chevron-up', 'chevron-down',
-  'water', 'globe2',
+  'water', 'globe2', 'info-circle',
 ];
 for (const icon of mapIcons) {
   await cp(`node_modules/bootstrap-icons/icons/${icon}.svg`, `dist/assets/vendor/icons/${icon}.svg`);

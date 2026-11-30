@@ -1,7 +1,8 @@
 import { changeLocale, locale, t } from './i18n.js';
 import { countryName } from './map-geography.js';
-import { fallbackNewsImage, visibleNews } from './news.js';
+import { fallbackNewsImage, newsEdition, visibleNews } from './news.js';
 import { usePreference } from './preferences.js';
+import { campaignFeed, emergencyNumbers, floodGuidance } from './public-guidance.js';
 import { safeEvidenceUrl } from './query.js';
 import { AdSlot, Button } from './ui/primitives.js';
 
@@ -62,7 +63,7 @@ export function SiteHeader() {
   );
 }
 
-export function NewsStrip({ locality, standalone = false }) {
+export function NewsStrip({ locality }) {
   const list = useRef(null);
   const contentId = useId();
   const [collapsed, setCollapsed] = usePreference('newsCollapsed', false);
@@ -91,7 +92,7 @@ export function NewsStrip({ locality, standalone = false }) {
     h('div', { className: 'container' },
       h('div', { className: 'news-heading' },
         h('div', null,
-          h(standalone ? 'h1' : 'h2', { id: 'news-title' }, t("Flood news")),
+          h('h2', { id: 'news-title' }, t("Flood news")),
           h('p', null, t("Selected news with links to the original sources.")),
         ),
         h('div', { className: 'news-controls' },
@@ -192,30 +193,104 @@ function NewsArticle({ slug }) {
   );
 }
 
+function Story({ article, lead = false }) {
+  const href = article.slug ? `/noticias/${article.slug}` : safeEvidenceUrl(article.url);
+  return h('article', { className: lead ? 'edition-lead' : 'edition-story' },
+    h('figure', null,
+      h('img', { src: safeEvidenceUrl(article.image.url), alt: '',
+        loading: lead ? 'eager' : 'lazy', onError: event => { event.currentTarget.hidden = true; } }),
+      h('figcaption', null, h(ImageCredit, { image: article.image }))),
+    h('div', { className: 'edition-copy' },
+      h('p', { className: 'article-byline' }, article.city ?? article.state ?? article.country),
+      h(lead ? 'h2' : 'h3', null, h('a', { href }, article.title)),
+      h('p', { className: 'article-byline' }, article.source, ' · ',
+        h('time', { dateTime: article.date }, dateFormat.format(new Date(article.date))))),
+  );
+}
+
+function NewsEdition() {
+  const [published, setPublished] = useState([]);
+  const [lead, ...rest] = newsEdition(published);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/news?country=BR&all_regions=true', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : [])
+      .then(items => { if (!controller.signal.aborted) setPublished(items); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  return h('section', { className: 'container site-page news-edition', 'aria-labelledby': 'edition-title' },
+    h('header', { className: 'edition-heading' },
+      h('h1', { className: 'city-title', id: 'edition-title' }, t('Flood news')),
+      h('p', null, t('Selected news with links to the original sources.'))),
+    h('div', { className: 'edition-top' },
+      lead && h(Story, { article: lead, lead: true }),
+      h('div', { className: 'edition-briefs' }, ...rest.slice(0, 3).map(article =>
+        h(Story, { key: article.url, article })))),
+    rest.length > 3 && h('section', { className: 'edition-latest', 'aria-labelledby': 'edition-latest-title' },
+      h('h2', { id: 'edition-latest-title' }, t('More news')),
+      ...rest.slice(3).map(article => h(Story, { key: article.url, article }))),
+  );
+}
+
+function GuidancePage() {
+  return h(React.Fragment, null,
+    ...floodGuidance.map(({ title, items }) => h('section', { className: 'guidance-block', key: title },
+      h('h2', null, t(title)), h('ul', null, ...items.map(item => h('li', { key: item }, t(item)))))),
+    h('p', null,
+      h('a', { href: 'https://www.defesacivil.pr.gov.br/Pagina/Alagamento' }, t('Civil Defense guidance')),
+      ' · ', h('a', { href: 'https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/chuvas_intensas.pdf' },
+        t('National Civil Defense guide'))));
+}
+
+function UsefulNumbers() {
+  return h(React.Fragment, null,
+    h('ul', { className: 'emergency-list' }, ...emergencyNumbers.map(([number, service, details]) =>
+      h('li', { key: number },
+        h('a', { className: 'emergency-call', href: `tel:${number}` },
+          h('strong', null, number), ' ', t(service)),
+        h('p', null, t(details))))),
+    h('h2', null, t('Keep a paper copy')),
+    h('p', null, t('Write down numbers for family, trusted neighbors and someone who can offer shelter. Keep the list where you can find it if your phone is unavailable.')),
+    h('a', { href: 'https://www.gov.br/mcom/pt-br/noticias/2026/setembro/emergencia-voce-sabe-para-quem-ligar-quando-precisa-de-ajuda/' },
+      t('Official emergency numbers')));
+}
+
+function CampaignsPage() {
+  return h('ul', { className: 'campaign-feed' }, ...campaignFeed().map((campaign, index) => {
+    const image = fallbackNewsImage(index);
+    return h('li', { key: campaign.url }, h('article', { className: 'campaign-item' },
+      h('div', null,
+        h('p', { className: 'article-byline' }, campaign.place, ' · ',
+          h('time', { dateTime: campaign.date }, dateFormat.format(new Date(campaign.date)))),
+        h('h2', null, t(campaign.title)),
+        h('p', null, t(campaign.description)),
+        h('p', { className: 'campaign-links' },
+          campaign.closed && h('span', null, t(campaign.archived && !campaign.endsOn ? 'Archived' : 'Closed')),
+          campaign.endsOn && h('span', null, t('End date: '),
+            h('time', { dateTime: campaign.endsOn }, dateFormat.format(new Date(campaign.endsOn)))),
+          h('a', { href: campaign.url }, t(campaign.closed ? 'See the official record' : 'See the campaign')))),
+      h('figure', null,
+        h('img', { src: safeEvidenceUrl(image.url), alt: '', loading: 'lazy',
+          onError: event => { event.currentTarget.hidden = true; } }),
+        h('figcaption', null, h(ImageCredit, { image })))),
+    );
+  }));
+}
+
 const informationalPages = {
-  '/como-agir': {
-    title: t("What to do"),
-    content: () => h(React.Fragment, null,
-      h('p', null, t("Avoid crossing flooded areas on foot or by car.")),
-      h('a', { href: 'https://www.defesacivil.pr.gov.br/Pagina/Alagamento' }, t("Civil Defense guidance")),
-    ),
-  },
-  '/telefones-uteis': {
-    title: t("Useful numbers"),
-    content: () => h('ul', null,
-      h('li', null, h('a', { href: 'tel:199' }, t("199 · Civil Defense"))),
-      h('li', null, h('a', { href: 'tel:193' }, t("193 · Fire Department"))),
-    ),
-  },
-  '/campanhas': {
-    title: t("Campaigns"),
-    content: () => h('a', { href: 'https://educacao.cemaden.gov.br/campanhacidades/edicao-2026/' },
-      'Cidades Sem Risco · Cemaden Educação'),
-  },
+  '/como-agir': { title: t('What to do'), content: () => h(GuidancePage) },
+  '/telefones-uteis': { title: t('Useful numbers'), content: () => h(UsefulNumbers) },
+  '/campanhas': { title: t('Campaigns'), content: () => h(CampaignsPage) },
   '/sobre': {
-    title: t("About"),
+    title: t('About'),
     content: () => h(React.Fragment, null,
-      h('p', null, t("Onde Alaga brings together historical occurrences, evidence, and information on source coverage.")),
+      h('h2', null, t('Why Onde Alaga exists')),
+      h('p', null, t('In 2015, my mother lost many belongings when her home in Maricá, Rio de Janeiro, flooded. I created Onde Alaga so others could check the local history and prepare before moving.')),
+      h('p', null, t('The map helps people prepare to live in places exposed to flooding and gives communities evidence to ask authorities for improvements. It does not classify any area as unfit for housing.')),
+      h('h2', null, t('Where the data comes from')),
+      h('p', null, t('The map brings together historical records and links to their evidence. Open an occurrence to check the original source, such as a public-agency report or a news article. Coverage indicates how much of the selected period is documented. A period with no records does not mean there is no flood risk.')),
       h('section', { 'aria-labelledby': 'map-credits' },
         h('h2', { id: 'map-credits' }, t("Map credits")),
         h('p', null, t("Cartography © "), h('a', { href: 'https://www.openstreetmap.org/copyright' },
@@ -243,7 +318,7 @@ function MapProposal() {
 }
 
 export function SitePage({ path }) {
-  if (path === '/noticias') return h(NewsStrip, { standalone: true });
+  if (path === '/noticias') return h(NewsEdition);
   if (path.startsWith('/noticias/')) return h(NewsArticle, { slug: path.slice('/noticias/'.length) });
   const page = informationalPages[path];
   return h('section', { className: 'container site-page' },

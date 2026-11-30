@@ -8,6 +8,9 @@ import { MapContext } from './ui/map-context.js';
 const { createElement: h, useEffect, useId, useRef, useState } = globalThis.React;
 const L = globalThis.L;
 const attribution = `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ${t('Standard map')}`;
+const simpleAttribution = attribution.replace(t('Standard map'), t('Simplified map'))
+  + ' · &copy; <a href="https://stadiamaps.com/attribution/">Stadia Maps</a>'
+  + ' · &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a>';
 const markerColors = { system: '#08766a', community: '#2455a4' };
 const publicationDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
@@ -21,6 +24,9 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
   const framed = useRef(false);
   const [context, setContext] = useState(null);
   const [tilesFailed, setTilesFailed] = useState(false);
+  const [simpleFailed, setSimpleFailed] = useState(false);
+  const [simpleMap, setSimpleMap] = usePreference('mapSimple', false);
+  const simpleTemplate = document.querySelector('meta[name="map-tiles-simple"]')?.content;
   const [layersOpen, setLayersOpen] = useState(false);
   const [showSystem, setShowSystem] = usePreference('mapShowSystem', true);
   const [showCommunity, setShowCommunity] = usePreference('mapShowCommunity', true);
@@ -36,13 +42,6 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
     instance.setView([-14, -52], 4);
     instance.attributionControl.setPrefix(false);
     map.current = instance;
-    const template = document.querySelector('meta[name="map-tiles"]')?.content;
-    if (template) {
-      L.tileLayer(template, { attribution, maxZoom: MAX_MAP_ZOOM })
-        .on('tileerror', () => setTilesFailed(true))
-        .on('tileload', () => setTilesFailed(false))
-        .addTo(instance);
-    }
     const rings = brazilMaskRings(globalThis.countryCoder?.feature('BR')?.geometry);
     if (rings.length) {
       const pane = instance.createPane('coverageMask');
@@ -59,8 +58,26 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
     return () => {
       resize.disconnect();
       instance.remove();
+      map.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    const simplified = simpleMap && simpleTemplate && !simpleFailed;
+    const template = simplified ? simpleTemplate : document.querySelector('meta[name="map-tiles"]')?.content;
+    if (!template) return;
+    setTilesFailed(false);
+    const tiles = L.tileLayer(template, {
+      attribution: simplified ? simpleAttribution : attribution,
+      maxZoom: MAX_MAP_ZOOM, maxNativeZoom: simplified ? 20 : 19,
+    })
+      .on('tileerror', () => simplified ? setSimpleFailed(true) : setTilesFailed(true))
+      .on('tileload', () => setTilesFailed(false))
+      .addTo(instance);
+    return () => { tiles.off(); tiles.remove(); };
+  }, [simpleMap, simpleFailed, simpleTemplate]);
 
   useEffect(() => {
     if (!mask.current) return;
@@ -152,6 +169,9 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
         }),
         h('fieldset', { className: 'map-layers', id: layersPanelId, hidden: !layersOpen },
           h('legend', null, t("Layers")),
+          simpleTemplate && h('label', null, h('input', { type: 'checkbox', checked: simpleMap,
+            onChange: event => { setSimpleFailed(false); setSimpleMap(event.target.checked); } }),
+          t("Simplified map")),
           h('label', null, h('input', { type: 'checkbox', checked: showSystem,
             onChange: event => setShowSystem(event.target.checked) }), t("System records")),
           h('label', null, h('input', { type: 'checkbox', checked: showCommunity,
@@ -161,7 +181,9 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
           t("Brazil coverage boundary")),
         ),
       ),
-      (!L || tilesFailed) && h('p', { className: 'map-notice' }, t("Base map unavailable. See the list.")),
+      (!L || tilesFailed || (simpleMap && simpleFailed)) && h('p', { className: 'map-notice', role: 'status' },
+        t(!L || tilesFailed ? "Base map unavailable. See the list."
+          : "Simplified base map unavailable. Showing the standard map.")),
       h(MapActions, { getView }),
       context && h(MapContext, { key: `${context.position.x},${context.position.y}`, context,
         center: point => { dismissContext(); map.current.panTo(point); }, dismiss: dismissContext }),

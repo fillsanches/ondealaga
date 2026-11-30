@@ -80,6 +80,10 @@ navegação por teclado e mensagens de carregamento, erro e lista vazia.
   `web/src/site-sections.js`. Ao acrescentar páginas, atualizar o cabeçalho,
   a lista de rotas do servidor e o teste de acesso direto. As páginas de
   entrada e cadastro ainda dependem de uma entrega de autenticação.
+- A página `/noticias` usa a edição nacional, com destaque, chamadas
+  secundárias e lista cronológica. O endpoint com `all_regions=true`
+  inclui publicações locais, além das nacionais. A faixa continua
+  contextual.
 - Publicar pelo [fluxo editorial de notícias](news-publishing.md).
   `web/src/news.js` mantém os links de curadoria usados como complemento.
   A faixa exibe até seis notícias, do mais recente ao mais antigo em cada
@@ -110,6 +114,10 @@ hierarquia, densidade e legibilidade do
   recolhe a coluna de ocorrências. O mesmo botão restaura a coluna.
   A barra inferior usa [Bootstrap Icons](https://icons.getbootstrap.com/)
   empacotados com o frontend e pode ser recolhida para o canto esquerdo.
+- O seletor oferece **Mapa simplificado** com a base Alidade Smooth,
+  configurada em `map-tiles-simple` no `web/index.html`. Para publicar,
+  habilitar o domínio no Stadia Maps ou ajustar provedor e atribuição.
+  Em caso de falha, a interface volta à base padrão.
 - O seletor de camadas permite ocultar registros do sistema, relatos
   da comunidade e o limite visual da cobertura brasileira de forma
   independente. As camadas afetam os marcadores no mapa. O limite visual indica

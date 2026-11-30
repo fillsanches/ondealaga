@@ -24,7 +24,12 @@ def publish_article(connection: Connection, article: dict) -> None:
 
 
 def list_articles(
-    connection: Connection, country: str, state: str | None, city: str | None
+    connection: Connection,
+    country: str,
+    state: str | None,
+    city: str | None,
+    *,
+    all_regions: bool = False,
 ) -> list[dict]:
     articles = connection.execute(
         text(
@@ -33,13 +38,22 @@ def list_articles(
                 || jsonb_build_object('slug', slug) AS summary
             FROM news_articles
             WHERE country_code = :country
-              AND (subdivision_code IS NULL OR subdivision_code = :state)
-              AND (city IS NULL OR lower(city) = lower(:city))
-            ORDER BY city IS NULL, subdivision_code IS NULL, published_on DESC, slug
-            LIMIT 6
+              AND (:all_regions OR (
+                  (subdivision_code IS NULL OR subdivision_code = :state)
+                  AND (city IS NULL OR lower(city) = lower(:city))
+              ))
+            ORDER BY (NOT :all_regions AND city IS NULL),
+                     (NOT :all_regions AND subdivision_code IS NULL), published_on DESC, slug
+            LIMIT :limit
             """
         ),
-        {"country": country, "state": state, "city": city},
+        {
+            "country": country,
+            "state": state,
+            "city": city,
+            "all_regions": all_regions,
+            "limit": 30 if all_regions else 6,
+        },
     )
     return list(articles.scalars())
 
