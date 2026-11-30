@@ -159,7 +159,9 @@ def search_places(
                 "parts": address_parts,
                 "city": city,
                 "countries": countries,
-                "profiles": json.dumps({code: ADDRESS_PROFILES[code] for code in countries}),
+                "profiles": json.dumps(
+                    {code: ADDRESS_PROFILES[code] for code in countries}
+                ),
             },
         ).mappings()
     )

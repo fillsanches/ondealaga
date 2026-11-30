@@ -306,7 +306,9 @@ def test_place_search_uses_the_country_of_each_candidate(
             monkeypatch.setattr(public_occurrences, "public_engine", lambda: adapter)
 
             with TestClient(app) as client:
-                response = client.get("/api/localities", params={"name": "Villa Exemplo"})
+                response = client.get(
+                    "/api/localities", params={"name": "Villa Exemplo"}
+                )
                 assert [city["country_code"] for city in response.json()] == [
                     "US",
                     "BR",

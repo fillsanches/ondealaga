@@ -22,6 +22,8 @@ def test_enabled_countries_are_normalized_with_primary_first(
     ("primary", "requested"),
     [("PT", ""), ("BR", "US,ES"), ("BR", "BR,XX"), ("BR", "BR,")],
 )
-def test_invalid_country_configuration_is_rejected(primary: str, requested: str) -> None:
+def test_invalid_country_configuration_is_rejected(
+    primary: str, requested: str
+) -> None:
     with pytest.raises(ValueError):
         enabled_search_countries(primary, requested)
