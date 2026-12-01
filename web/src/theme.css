@@ -6,7 +6,7 @@
   --ink: #243431;
   --muted: #4d5e59;
   --background: #f8f5ee;
-  --canvas-background: #e7dbc7;
+  --canvas-background: var(--surface);
   --primary: #086c5e;
   --primary-soft: #e4f4ef;
   --secondary: #215c75;

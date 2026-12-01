@@ -297,3 +297,31 @@ ao lado da mensagem e manter o texto legível em telas pequenas, sem
 cortar linhas. Preservar o anúncio do resultado para leitores de tela.
 
 **Prioridade:** junto à validação da busca no M3.
+
+## Sprint final de acabamento visual
+
+**Dependência:** validar a importação, a revisão e a consulta pública por
+cidade antes de iniciar esta sprint.
+
+- Animar lentamente as letras de «Onde já alagou?» na home, como se
+  flutuassem sobre a água. Preservar a legibilidade, oferecer pausa para
+  movimento contínuo e usar a versão estática com `prefers-reduced-motion`.
+
+## Sprint futura Interessante
+
+**Dependência:** concluir a etapa de dados e validar a experiência de
+consulta por cidade.
+
+- Exibir «N usuários online» centralizado na parte inferior do banner,
+  somente se houver ao menos outra pessoa com presença ativa e opt-in.
+  Ao clicar, abrir uma lista com pseudônimo aleatório, cidade/UF quando
+  compartilhada voluntariamente e tempo de presença. A pessoa pode
+  convidar outra para um chat privado sobre alagamentos na cidade.
+  Prever aceite do convite, bloqueio, denúncia, limites contra spam,
+  expiração da presença e retenção curta de mensagens. A lista não
+  expõe nome da conta, endereço, IP ou localização precisa.
+- Mostrar no rodapé a contagem anual de visitantes com link para a página
+  de estatísticas por mês. Se o destaque usar «Visitante nº X», primeiro
+  definir como atribuir um ordinal local sem rastrear pessoas entre sites.
+  Excluir tráfego automatizado quando identificável e explicar o que
+  é contado. Reutilizar o mesmo agregado na nuvem de cidades.

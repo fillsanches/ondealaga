@@ -90,7 +90,7 @@ export function SiteFooter() {
         ),
       ),
       h('p', { className: 'footer-credit' }, t('Created by'), ' ',
-        h(NewTabLink, { href: 'https://www.linkedin.com/in/fellipesanches/' }, 'Fellipe Sanches · LinkedIn')),
+        h(NewTabLink, { href: 'https://www.linkedin.com/in/fellipesanches/' }, 'Fellipe Sanches')),
     ),
   );
 }
