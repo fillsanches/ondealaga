@@ -1,11 +1,12 @@
+import { createElement as h, useEffect, useId, useRef, useState } from 'react';
+import { Checkbox } from '@carbon/react';
 import { locale, t } from './i18n.js';
 import { brazilMaskRings, countryAt } from './map-geography.js';
 import { MAX_MAP_ZOOM, readMapView } from './map-view.js';
 import { usePreference } from './preferences.js';
-import { MapAction, MapActions } from './ui/map-actions.js';
+import { MapAction, MapActions, MapZoom } from './ui/map-actions.js';
 import { MapContext } from './ui/map-context.js';
 
-const { createElement: h, useEffect, useId, useRef, useState } = globalThis.React;
 const L = globalThis.L;
 const attribution = `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ${t('Standard map')}`;
 const simpleAttribution = attribution.replace(t('Standard map'), t('Simplified map'))
@@ -37,7 +38,7 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
   useEffect(() => {
     if (!L) return;
     const instance = L.map(container.current, {
-      scrollWheelZoom: true, maxZoom: MAX_MAP_ZOOM, worldCopyJump: true,
+      scrollWheelZoom: true, zoomControl: false, maxZoom: MAX_MAP_ZOOM, worldCopyJump: true,
     });
     instance.setView([-14, -52], 4);
     instance.attributionControl.setPrefix(false);
@@ -155,6 +156,7 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
     h('div', { className: 'map-shell' },
       h('div', { className: 'map', ref: container, 'aria-label': t("Interactive map"),
         onContextMenu: openMouseContext, onKeyDown: openKeyboardContext }),
+      L && h(MapZoom, { map }),
       h(MapAction, {
         icon: expanded ? 'fullscreen-exit' : 'arrows-fullscreen',
         label: expanded ? t("Restore map width") : t("Expand the map"),
@@ -169,16 +171,15 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
         }),
         h('fieldset', { className: 'map-layers', id: layersPanelId, hidden: !layersOpen },
           h('legend', null, t("Layers")),
-          simpleTemplate && h('label', null, h('input', { type: 'checkbox', checked: simpleMap,
-            onChange: event => { setSimpleFailed(false); setSimpleMap(event.target.checked); } }),
-          t("Simplified map")),
-          h('label', null, h('input', { type: 'checkbox', checked: showSystem,
-            onChange: event => setShowSystem(event.target.checked) }), t("System records")),
-          h('label', null, h('input', { type: 'checkbox', checked: showCommunity,
-            onChange: event => setShowCommunity(event.target.checked) }), t("Community reports")),
-          h('label', null, h('input', { type: 'checkbox', checked: showCoverage,
-            disabled: !mask.current, onChange: event => setShowCoverage(event.target.checked) }),
-          t("Brazil coverage boundary")),
+          simpleTemplate && h(Checkbox, { id: 'layer-simple', labelText: t('Simplified map'),
+            checked: simpleMap, onChange: (_, { checked }) => { setSimpleFailed(false); setSimpleMap(checked); } }),
+          h(Checkbox, { id: 'layer-system', labelText: t('System records'),
+            checked: showSystem, onChange: (_, { checked }) => setShowSystem(checked) }),
+          h(Checkbox, { id: 'layer-community', labelText: t('Community reports'),
+            checked: showCommunity, onChange: (_, { checked }) => setShowCommunity(checked) }),
+          h(Checkbox, { id: 'layer-coverage', labelText: t('Brazil coverage boundary'),
+            checked: showCoverage, disabled: !mask.current,
+            onChange: (_, { checked }) => setShowCoverage(checked) }),
         ),
       ),
       (!L || tilesFailed || (simpleMap && simpleFailed)) && h('p', { className: 'map-notice', role: 'status' },

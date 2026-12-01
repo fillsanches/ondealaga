@@ -1,7 +1,7 @@
+import { createElement as h, useEffect, useState } from 'react';
 import { t } from './i18n.js';
 import { Button } from './ui/primitives.js';
 
-const { createElement: h, useEffect, useState } = globalThis.React;
 let sessionRequest;
 
 export function useAccount() {
@@ -55,7 +55,7 @@ export function AccountPage({ registering }) {
       ? 'Use your Google account to create an Onde Alaga account.'
       : 'Use your Google account to sign in. The first visit creates your account.')),
     loginError && h('p', { role: 'alert' }, t('Sign-in could not be completed. Try again.')),
-    h('a', { href: '/api/auth/google', 'data-slot': 'button', 'data-variant': 'default' },
+    h(Button, { href: '/api/auth/google' },
       t('Continue with Google')),
   );
 }
