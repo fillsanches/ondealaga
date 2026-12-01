@@ -206,4 +206,6 @@ export default {
   "The map brings together historical records and links to their evidence. Open an occurrence to check the original source, such as a public-agency report or a news article. Coverage indicates how much of the selected period is documented. A period with no records does not mean there is no flood risk.": "O mapa reúne registros históricos e links para as evidências. Abra uma ocorrência para consultar a fonte original, como um boletim de órgão público ou uma reportagem. A cobertura indica que parte do período selecionado está documentada. Um período sem registros pode ter risco de alagamento.",
   "Simplified map": "Mapa simplificado",
   "Simplified base map unavailable. Showing the standard map.": "Base simplificada indisponível. Exibindo o mapa padrão.",
+  " (opens in a new tab)": " (abre em nova aba)",
+  "Call {service} at {number}": "Ligar para {service} no {number}",
 };

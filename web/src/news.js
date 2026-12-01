@@ -57,6 +57,17 @@ export function newsEdition(published) {
     .map((article, index) => ({ ...article, image: article.image ?? fallbackNewsImage(index) }));
 }
 
+export function newsEditionGroups(stories) {
+  const groups = [];
+  let offset = 0;
+  while (offset < stories.length) {
+    const size = groups.length % 2 === 0 ? 4 : 3;
+    groups.push({ columns: size === 4 ? 2 : 3, stories: stories.slice(offset, offset + size) });
+    offset += size;
+  }
+  return groups;
+}
+
 export function selectNews(items, locality) {
   const nation = locality?.country_code ?? country;
   const subdivision = locality?.subdivision_code;

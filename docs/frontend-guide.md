@@ -80,8 +80,9 @@ navegação por teclado e mensagens de carregamento, erro e lista vazia.
   `web/src/site-sections.js`. Ao acrescentar páginas, atualizar o cabeçalho,
   a lista de rotas do servidor e o teste de acesso direto. As páginas de
   entrada e cadastro ainda dependem de uma entrega de autenticação.
-- A página `/noticias` usa a edição nacional, com destaque, chamadas
-  secundárias e lista cronológica. O endpoint com `all_regions=true`
+- A página `/noticias` usa a edição nacional, com título sobre a foto de
+  destaque e blocos cronológicos alternados de quatro e três matérias.
+  Os links para matérias e campanhas abrem em nova aba. O endpoint com `all_regions=true`
   inclui publicações locais, além das nacionais. A faixa continua
   contextual.
 - Publicar pelo [fluxo editorial de notícias](news-publishing.md).

@@ -1,6 +1,6 @@
 import { changeLocale, locale, t } from './i18n.js';
 import { countryName } from './map-geography.js';
-import { fallbackNewsImage, newsEdition, visibleNews } from './news.js';
+import { fallbackNewsImage, newsEdition, newsEditionGroups, visibleNews } from './news.js';
 import { usePreference } from './preferences.js';
 import { campaignFeed, emergencyNumbers, floodGuidance } from './public-guidance.js';
 import { safeEvidenceUrl } from './query.js';
@@ -128,8 +128,22 @@ function NewsArrow({ icon, className = 'news-arrow', ...props }) {
   );
 }
 
+function SectionTitle({ icon, id, children }) {
+  return h('h1', { id, className: 'city-title section-title' },
+    icon && h('span', { className: 'section-title-mark', 'aria-hidden': true,
+      style: { '--section-icon': `url('/assets/vendor/icons/${icon}.svg')` } }),
+    children);
+}
+
+function NewTabLink({ children, iconInTitle = false, ...props }) {
+  return h('a', { ...props, target: '_blank', rel: 'noopener noreferrer' },
+    children, !iconInTitle && h(React.Fragment, null, ' ',
+      h('span', { className: 'external-link-icon', 'aria-hidden': true })),
+    h('span', { className: 'new-tab-label' }, t(' (opens in a new tab)')));
+}
+
 function ImageCredit({ image }) {
-  return h('a', { href: safeEvidenceUrl(image.source_url), target: '_blank', rel: 'noopener noreferrer' },
+  return h(NewTabLink, { href: safeEvidenceUrl(image.source_url) },
     image.illustrative ? t("Illustrative image · ") : t("Photo · "), image.credit);
 }
 
@@ -137,12 +151,12 @@ function NewsCard({ article, tone }) {
   const image = article.image;
   const href = article.slug ? `/noticias/${article.slug}` : safeEvidenceUrl(article.url);
   return h('div', { className: 'news-card', 'data-tone': tone },
-    h('a', { className: 'news-card-link', href },
+    h(NewTabLink, { className: 'news-card-link', href, iconInTitle: true },
       h('img', { className: 'news-photo', src: safeEvidenceUrl(image.url), alt: '', loading: 'lazy',
         onError: event => { event.currentTarget.hidden = true; } }),
       h('span', { className: 'news-scope' }, article.city ?? article.state ?? article.country),
       h('span', { className: 'news-card-copy' },
-        h('strong', null, article.title),
+        h('strong', null, article.title, ' ', h('span', { className: 'external-link-icon', 'aria-hidden': true })),
         h('span', { className: 'news-meta' }, article.source, ' · ',
           h('time', { dateTime: article.date }, dateFormat.format(new Date(article.date)))),
       ),
@@ -188,7 +202,7 @@ function NewsArticle({ slug }) {
       h('div', { className: 'site-page-content' },
         ...article.body.split(/\n\s*\n/).map((paragraph, index) => h('p', { key: index }, paragraph)),
       ),
-      h('a', { href: safeEvidenceUrl(article.url), rel: 'noopener noreferrer' }, t("Read the original source")),
+      h(NewTabLink, { href: safeEvidenceUrl(article.url) }, t("Read the original source")),
     ),
   );
 }
@@ -196,15 +210,16 @@ function NewsArticle({ slug }) {
 function Story({ article, lead = false }) {
   const href = article.slug ? `/noticias/${article.slug}` : safeEvidenceUrl(article.url);
   return h('article', { className: lead ? 'edition-lead' : 'edition-story' },
-    h('figure', null,
+    h('div', { className: 'edition-frame' },
       h('img', { src: safeEvidenceUrl(article.image.url), alt: '',
         loading: lead ? 'eager' : 'lazy', onError: event => { event.currentTarget.hidden = true; } }),
-      h('figcaption', null, h(ImageCredit, { image: article.image }))),
+      lead && h('h2', { className: 'edition-lead-title' }, h(NewTabLink, { href }, article.title))),
     h('div', { className: 'edition-copy' },
       h('p', { className: 'article-byline' }, article.city ?? article.state ?? article.country),
-      h(lead ? 'h2' : 'h3', null, h('a', { href }, article.title)),
+      !lead && h('h3', null, h(NewTabLink, { href }, article.title)),
       h('p', { className: 'article-byline' }, article.source, ' · ',
-        h('time', { dateTime: article.date }, dateFormat.format(new Date(article.date))))),
+        h('time', { dateTime: article.date }, dateFormat.format(new Date(article.date)))),
+      h('p', { className: 'edition-credit' }, h(ImageCredit, { image: article.image }))),
   );
 }
 
@@ -222,15 +237,14 @@ function NewsEdition() {
 
   return h('section', { className: 'container site-page news-edition', 'aria-labelledby': 'edition-title' },
     h('header', { className: 'edition-heading' },
-      h('h1', { className: 'city-title', id: 'edition-title' }, t('Flood news')),
+      h(SectionTitle, { id: 'edition-title', icon: 'newspaper' }, t('Flood news')),
       h('p', null, t('Selected news with links to the original sources.'))),
-    h('div', { className: 'edition-top' },
-      lead && h(Story, { article: lead, lead: true }),
-      h('div', { className: 'edition-briefs' }, ...rest.slice(0, 3).map(article =>
-        h(Story, { key: article.url, article })))),
-    rest.length > 3 && h('section', { className: 'edition-latest', 'aria-labelledby': 'edition-latest-title' },
+    lead && h(Story, { article: lead, lead: true }),
+    rest.length > 0 && h('section', { className: 'edition-latest', 'aria-labelledby': 'edition-latest-title' },
       h('h2', { id: 'edition-latest-title' }, t('More news')),
-      ...rest.slice(3).map(article => h(Story, { key: article.url, article }))),
+      ...newsEditionGroups(rest).map(({ columns, stories }) => h('div', {
+        className: 'edition-grid', key: stories[0].url, 'data-columns': columns,
+      }, ...stories.map(article => h(Story, { key: article.url, article }))))),
   );
 }
 
@@ -248,9 +262,11 @@ function UsefulNumbers() {
   return h(React.Fragment, null,
     h('ul', { className: 'emergency-list' }, ...emergencyNumbers.map(([number, service, details]) =>
       h('li', { key: number },
-        h('a', { className: 'emergency-call', href: `tel:${number}` },
-          h('strong', null, number), ' ', t(service)),
-        h('p', null, t(details))))),
+        h('h2', null, t(service)),
+        h('p', null, t(details)),
+        h('a', { className: 'emergency-call', href: `tel:${number}`,
+          'aria-label': t('Call {service} at {number}', { service: t(service), number }) },
+        h('span', { className: 'phone-icon', 'aria-hidden': true }), h('strong', null, number))))),
     h('h2', null, t('Keep a paper copy')),
     h('p', null, t('Write down numbers for family, trusted neighbors and someone who can offer shelter. Keep the list where you can find it if your phone is unavailable.')),
     h('a', { href: 'https://www.gov.br/mcom/pt-br/noticias/2026/setembro/emergencia-voce-sabe-para-quem-ligar-quando-precisa-de-ajuda/' },
@@ -270,7 +286,7 @@ function CampaignsPage() {
           campaign.closed && h('span', null, t(campaign.archived && !campaign.endsOn ? 'Archived' : 'Closed')),
           campaign.endsOn && h('span', null, t('End date: '),
             h('time', { dateTime: campaign.endsOn }, dateFormat.format(new Date(campaign.endsOn)))),
-          h('a', { href: campaign.url }, t(campaign.closed ? 'See the official record' : 'See the campaign')))),
+          h(NewTabLink, { href: campaign.url }, t(campaign.closed ? 'See the official record' : 'See the campaign')))),
       h('figure', null,
         h('img', { src: safeEvidenceUrl(image.url), alt: '', loading: 'lazy',
           onError: event => { event.currentTarget.hidden = true; } }),
@@ -280,9 +296,9 @@ function CampaignsPage() {
 }
 
 const informationalPages = {
-  '/como-agir': { title: t('What to do'), content: () => h(GuidancePage) },
-  '/telefones-uteis': { title: t('Useful numbers'), content: () => h(UsefulNumbers) },
-  '/campanhas': { title: t('Campaigns'), content: () => h(CampaignsPage) },
+  '/como-agir': { title: t('What to do'), icon: 'exclamation-triangle', content: () => h(GuidancePage) },
+  '/telefones-uteis': { title: t('Useful numbers'), icon: 'telephone-fill', content: () => h(UsefulNumbers) },
+  '/campanhas': { title: t('Campaigns'), icon: 'heart-fill', content: () => h(CampaignsPage) },
   '/sobre': {
     title: t('About'),
     content: () => h(React.Fragment, null,
@@ -322,7 +338,7 @@ export function SitePage({ path }) {
   if (path.startsWith('/noticias/')) return h(NewsArticle, { slug: path.slice('/noticias/'.length) });
   const page = informationalPages[path];
   return h('section', { className: 'container site-page' },
-    h('h1', { className: 'city-title' }, page.title),
+    h(SectionTitle, { icon: page.icon }, page.title),
     h('div', { className: 'site-page-content' }, page.content(), path === '/sobre' && h(MapProposal)),
   );
 }
