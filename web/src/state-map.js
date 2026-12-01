@@ -1,8 +1,11 @@
 import { locale, t } from './i18n.js';
+import { southAmericanContext } from './map-geography.js';
 
 const meshUrl = 'https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?intrarregiao=UF&qualidade=minima&formato=application%2Fvnd.geo%2Bjson';
 const { createElement: h, useEffect, useRef, useState } = globalThis.React;
 const countFormat = new Intl.NumberFormat(locale);
+const brazilBounds = [[-34, -74], [6, -28]];
+const initialZoomIncrease = Math.log2(1.1);
 
 export function StateMap({ groups, boundaries, overviewLabel }) {
   const container = useRef(null);
@@ -18,15 +21,16 @@ export function StateMap({ groups, boundaries, overviewLabel }) {
     }
     const controller = new AbortController();
     const map = leaflet.map(container.current, {
-      attributionControl: false, scrollWheelZoom: false,
+      attributionControl: false, scrollWheelZoom: false, zoomSnap: 0.01,
     });
-    const bounds = [[-34, -74], [6, -28]];
-    map.fitBounds(bounds, { padding: [14, 14] });
+    map.fitBounds(brazilBounds, { padding: [14, 14] });
+    map.setZoom(map.getZoom() + initialZoomIncrease, { animate: false });
+    leaflet.geoJSON(southAmericanContext(), {
+      interactive: false,
+      style: { color: '#c9d0d0', weight: 1, fillColor: '#e4e8e8', fillOpacity: 1 },
+    }).addTo(map);
     layer.current = leaflet.geoJSON().addTo(map);
-    const observer = new ResizeObserver(() => {
-      map.invalidateSize();
-      map.fitBounds(bounds, { padding: [14, 14] });
-    });
+    const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(container.current);
 
     fetch(meshUrl, { signal: controller.signal })
@@ -75,7 +79,7 @@ export function StateMap({ groups, boundaries, overviewLabel }) {
       } else {
         polygon.bindTooltip(label, { sticky: true });
       }
-      polygon.on('click', () => location.assign(state.href));
+      polygon.on('click', () => location.assign(state.capitalHref));
     };
     layer.current.addData(shapes);
   }, [boundaries, groups, shapes]);

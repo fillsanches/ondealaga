@@ -29,6 +29,23 @@ O banco usa um volume persistente e fica na rede interna do Compose. A
 imagem do PostGIS é `linux/amd64`. Em máquinas ARM, o Docker precisa de
 suporte à emulação dessa arquitetura.
 
+### Países habilitados na busca
+
+A configuração inicial busca no Brasil. Para habilitar vários países,
+defina estas variáveis no `.env` usado pelo Docker Compose.
+
+```dotenv
+SEARCH_PRIMARY_COUNTRY=BR
+SEARCH_COUNTRIES=BR,US,ES
+```
+
+Use `SEARCH_COUNTRIES=ALL` para habilitar todos os perfis disponíveis.
+Para uma instalação com um único país, informe o país em
+`SEARCH_PRIMARY_COUNTRY` e deixe `SEARCH_COUNTRIES` vazio.
+A configuração se aplica à busca de municípios e endereços.
+O mapa e o conteúdo da implantação Onde Alaga continuam brasileiros.
+Após editar o `.env`, execute `docker compose up -d --wait api`.
+
 ## Usar o mapa
 
 Consulte o [guia do frontend](docs/frontend-guide.md) para reutilizar os

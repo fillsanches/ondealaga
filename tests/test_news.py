@@ -74,6 +74,9 @@ def test_news_publication_is_repeatable_and_scoped(
                 assert [item["slug"] for item in items] == [draft.slug]
                 assert "body" not in items[0]
                 assert client.get("/api/news").json() == []
+                edition = client.get("/api/news", params={"all_regions": True}).json()
+                assert [item["slug"] for item in edition] == [draft.slug]
+                assert "body" not in edition[0]
                 detail = client.get(f"/api/news/{draft.slug}").json()
                 assert detail["body"] == draft.body
                 assert "rights" not in detail

@@ -1,9 +1,11 @@
+import os
 from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel
 
+from app.domain.address_profiles import enabled_search_countries
 from app.domain.coverage import CoverageStatus, classify_coverage
 from app.domain.occurrence_period import OccurrencePeriod, occurrence_period
 from app.domain.proposals import OccurrenceOrigin
@@ -97,33 +99,59 @@ def get_occurrence_summary(
         ]
 
 
+def configured_search_countries() -> list[str]:
+    return enabled_search_countries(
+        os.getenv("SEARCH_PRIMARY_COUNTRY", "BR"),
+        os.getenv("SEARCH_COUNTRIES", ""),
+    )
+
+
+def search_scope(country: str | None) -> list[str]:
+    countries = configured_search_countries()
+    if country is None:
+        return countries
+    if country not in countries:
+        raise HTTPException(status_code=422, detail="País não habilitado para busca.")
+    return [country]
+
+
 @router.get("/localities")
 def find_localities(
     name: Annotated[str, Query(min_length=2, max_length=100)],
+    country: Annotated[str | None, Query(pattern=r"^[A-Z]{2}$")] = None,
 ) -> list[LocalityResponse]:
     term = name.strip()
     if len(term) < 2:
         raise HTTPException(
             status_code=422, detail="Informe pelo menos dois caracteres."
         )
+    countries = search_scope(country)
     with public_engine().connect() as connection:
         return [
             LocalityResponse.model_validate(dict(row))
-            for row in search_localities(connection, term)
+            for row in search_localities(connection, term, countries)
         ]
 
 
 @router.get("/places")
 def find_places(
     q: Annotated[str, Query(min_length=2, max_length=100)],
+    country: Annotated[str | None, Query(pattern=r"^[A-Z]{2}$")] = None,
 ) -> list[PlaceResponse]:
+    countries = search_scope(country)
     parts = [part.strip() for part in q.split(",") if part.strip()]
     if not parts or len(",".join(parts)) < 2:
         return []
-    city = parts.pop() if len(parts) > 1 else ""
+    city = ""
+    if len(parts) > 1 and not parts[-1].rstrip(".").isdigit():
+        city = parts.pop()
     with public_engine().connect() as connection:
-        localities = [] if city else search_localities(connection, parts[0])
-        places = search_places(connection, parts, city)
+        localities = (
+            search_localities(connection, parts[0], countries)
+            if len(parts) == 1 and not city
+            else []
+        )
+        places = search_places(connection, parts, city, countries)
     results = [*localities, *places][:20]
     return [PlaceResponse.model_validate(dict(row)) for row in results]
 
@@ -157,6 +185,7 @@ def get_occurrences(
             after_id=after_id,
             limit=limit + 1,
             place=place.strip(),
+            country_code=locality["country_code"],
         )
 
     items = [OccurrenceResponse.model_validate(dict(row)) for row in rows[:limit]]

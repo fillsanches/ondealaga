@@ -69,7 +69,10 @@ O M3 já tem consulta municipal, filtros de período e totais por estado
 e município em `/api/occurrence-summary`. A navegação por lista em
 `/pesquisar#territorio` conecta esses níveis e mantém o período ao
 abrir o mapa municipal. O mapa nacional associa os totais às 27 UFs
-pela malha simplificada do IBGE. Sem a malha, a navegação por lista
+pela malha simplificada do IBGE. Ao clicar em uma UF no mapa, a busca
+abre com a capital e mantém o período selecionado. Os países vizinhos
+aparecem em cinza claro e ficam desativados. Sem a malha, a navegação
+por lista
 continua disponível. UF sem registro publicado aparece com zero no
 período, sem inferência sobre a cobertura das fontes.
 
@@ -193,10 +196,13 @@ veiculação pode entrar depois da beta pública, no M5 ou em etapa posterior.
 
 ## Nuvem de cidades mais visitadas
 
-Exibir uma visualização no estilo nuvem de tags. O tamanho de cada nome
-representa o total de visitas à página da cidade no período exibido. Cada
-nome leva à página correspondente. Uma lista com os mesmos totais permite
-consultar os valores e usar a visualização sem depender do tamanho do texto.
+Exibir uma nuvem de tags com cerca de 100 cidades mais visitadas na faixa
+inferior da área principal da home, entre os atalhos de busca e o resumo
+por estado. O tamanho de cada nome representa o total de visitas à página
+da cidade no período exibido. Cada nome leva à página correspondente.
+Em telas estreitas, mostrar uma seleção inicial e oferecer acesso à lista
+completa. A lista com os mesmos totais permite consultar os valores sem
+depender do tamanho do texto.
 
 **Retomar:** depois que a medição de visitas estiver funcionando e houver
 dados suficientes para comparar as páginas das cidades.
@@ -211,3 +217,83 @@ localização da pessoa. Publicar apenas totais agregados.
 
 **Retomar:** após o M5, quando pudermos validar a coleta e a qualidade dos
 dados da beta. As estatísticas serão a base da nuvem de cidades.
+
+## Páginas públicas e leitura do mapa
+
+### 11. Como agir em caso de alagamento
+
+Reescrever `/como-agir` em blocos curtos por situação: alerta e proteção
+em casa, pessoas ilhadas e riscos no trânsito. Conferir a versão enxuta
+item por item com a [Defesa Civil do Paraná](https://www.defesacivil.pr.gov.br/Pagina/Alagamento).
+Preservar os avisos vitais, as condições de segurança e o que fazer
+quando a pessoa não consegue sair do veículo. Deixar a fonte completa
+visível na página.
+
+**Prioridade:** conteúdo essencial antes da beta pública.
+
+### 12. Telefones úteis
+
+Em `/telefones-uteis`, priorizar os números de emergência com ação
+`tel:` e explicar quando acionar cada serviço: Bombeiros (193) para
+resgate, Defesa Civil (199) para risco ou desastre e SAMU (192) para
+urgência médica. Conferir os contatos na [referência oficial](https://www.gov.br/mcom/pt-br/noticias/2026/setembro/emergencia-voce-sabe-para-quem-ligar-quando-precisa-de-ajuda/).
+Orientar a anotar em papel os contatos de pessoas de confiança, como
+familiares, vizinhos e quem pode oferecer abrigo, para consultar se o
+celular estiver indisponível.
+
+**Prioridade:** conteúdo essencial antes da beta pública.
+
+### 13. Notícias em formato de jornal
+
+Organizar `/noticias` com uma matéria principal, chamadas secundárias e
+uma lista cronológica das publicações. Usar a hierarquia da seção
+[Meio Ambiente da Agência Brasil](https://agenciabrasil.ebc.com.br/meio-ambiente)
+como referência para um layout próprio e responsivo. Exibir título,
+foto quando disponível, data, local e fonte. Usar o
+[fluxo editorial de notícias](news-publishing.md) para publicar e creditar
+imagens.
+
+### 14. Feed de campanhas de ajuda
+
+Levantar várias campanhas publicadas na internet e conferir o organizador,
+a relação com o alagamento, o link oficial, a autorização da imagem e o
+prazo quando informado. Ordenar por data de publicação, com as mais
+recentes primeiro. Exibir uma campanha por linha com nome, descrição,
+cidade/UF, foto à direita, prazo de encerramento quando disponível e
+link para a página original. Em telas estreitas, empilhar a imagem e o
+texto. Marcar campanhas encerradas e retirar a chamada para contribuir.
+
+### 15. Sobre o Onde Alaga
+
+Em `/sobre`, apresentar como o mapa é feito, de onde vêm os dados, como
+consultar as fontes de cada ocorrência e o que significa a cobertura.
+Contar que o projeto surgiu após a inundação da casa da mãe do fundador,
+em Maricá (RJ), em 2015, quando ela perdeu muitos pertences. Explicar
+que o histórico ajuda as pessoas a decidir onde morar, a se preparar
+melhor para viver em locais sujeitos a alagamentos e a cobrar melhorias
+do poder público. Deixar claro que a plataforma não classifica áreas
+como impróprias para moradia.
+
+### 16. Estilo de mapa simplificado
+
+Adicionar um controle para alternar entre base padrão e simplificada.
+Reduzir ícones de pontos de interesse e rótulos secundários, mantendo
+referências necessárias para orientação. Preservar zoom, posição,
+filtros, ocorrências, legenda e atribuição ao alternar estilos. Reusar
+o seletor de camadas para controlar os marcadores do Onde Alaga.
+
+O raster padrão do OpenStreetMap já traz os símbolos desenhados na imagem.
+Avaliar uma segunda base raster com menos rótulos para manter o Leaflet.
+Para controle por categoria, avaliar uma base vetorial derivada do
+OpenStreetMap com camadas de símbolos configuráveis. Conferir as
+[políticas de uso](https://operations.osmfoundation.org/policies/tiles/)
+e a [visibilidade de camadas do MapLibre](https://maplibre.org/maplibre-style-spec/layers/).
+
+### 17. Destacar a busca sem resultados
+
+Dar ao aviso “Nenhum dado cadastrado corresponde à busca.” uma altura
+mínima de cerca de três vezes a altura atual. Exibir um ícone informativo
+ao lado da mensagem e manter o texto legível em telas pequenas, sem
+cortar linhas. Preservar o anúncio do resultado para leitores de tela.
+
+**Prioridade:** junto à validação da busca no M3.

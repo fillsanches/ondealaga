@@ -72,13 +72,19 @@ navegação por teclado e mensagens de carregamento, erro e lista vazia.
   publicadas. Em `bairro, cidade` ou `rua, cidade`, a parte depois da
   última vírgula restringe o município. O parâmetro `place` conserva o
   local selecionado ao trocar de ano ou mês. A cobertura continua sendo
-  calculada para o município.
+  calculada para o município. A API aceita grafias sem acento e abreviações
+  brasileiras como `Av.` e `R.`. A resposta conserva a grafia original.
 - O cabeçalho tem uma barra de conta e uma navegação principal. Em telas
   menores, o menu abre pelo botão e fecha com Escape. Cada link tem uma
   rota própria, declarada em `web/nginx.conf`, e a página é composta em
   `web/src/site-sections.js`. Ao acrescentar páginas, atualizar o cabeçalho,
   a lista de rotas do servidor e o teste de acesso direto. As páginas de
   entrada e cadastro ainda dependem de uma entrega de autenticação.
+- A página `/noticias` usa a edição nacional, com título sobre a foto de
+  destaque e blocos cronológicos alternados de quatro e três matérias.
+  Os links para matérias e campanhas abrem em nova aba. O endpoint com `all_regions=true`
+  inclui publicações locais, além das nacionais. A faixa continua
+  contextual.
 - Publicar pelo [fluxo editorial de notícias](news-publishing.md).
   `web/src/news.js` mantém os links de curadoria usados como complemento.
   A faixa exibe até seis notícias, do mais recente ao mais antigo em cada
@@ -109,6 +115,10 @@ hierarquia, densidade e legibilidade do
   recolhe a coluna de ocorrências. O mesmo botão restaura a coluna.
   A barra inferior usa [Bootstrap Icons](https://icons.getbootstrap.com/)
   empacotados com o frontend e pode ser recolhida para o canto esquerdo.
+- O seletor oferece **Mapa simplificado** com a base Alidade Smooth,
+  configurada em `map-tiles-simple` no `web/index.html`. Para publicar,
+  habilitar o domínio no Stadia Maps ou ajustar provedor e atribuição.
+  Em caso de falha, a interface volta à base padrão.
 - O seletor de camadas permite ocultar registros do sistema, relatos
   da comunidade e o limite visual da cobertura brasileira de forma
   independente. As camadas afetam os marcadores no mapa. O limite visual indica

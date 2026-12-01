@@ -1,8 +1,10 @@
+import json
 from datetime import date, datetime
 
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import RowMapping
 
+from app.domain.address_profiles import ADDRESS_PROFILES
 from app.domain.occurrence_period import OccurrencePeriod
 
 PERIOD_FILTER = """
@@ -70,19 +72,25 @@ def get_locality(connection: Connection, locality_id: int) -> RowMapping | None:
     )
 
 
-def search_localities(connection: Connection, name: str) -> list[RowMapping]:
+def search_localities(
+    connection: Connection, name: str, countries: list[str]
+) -> list[RowMapping]:
     return list(
         connection.execute(
             text(
                 """
                 SELECT id, name, country_code, subdivision_code
                 FROM localities
-                WHERE strpos(lower(name), lower(:name)) > 0
-                ORDER BY (lower(name) = lower(:name)) DESC, name, id
+                CROSS JOIN (SELECT location_search_key(:name) AS key) term
+                WHERE country_code = ANY(CAST(:countries AS text[]))
+                  AND term.key <> '' AND strpos(name_search_key, term.key) > 0
+                ORDER BY (name_search_key = term.key) DESC,
+                         array_position(CAST(:countries AS text[]), country_code),
+                         name, id
                 LIMIT 20
                 """
             ),
-            {"name": name},
+            {"name": name, "countries": countries},
         ).mappings()
     )
 
@@ -103,27 +111,58 @@ def list_coverage_intervals(
 
 
 def search_places(
-    connection: Connection, address_parts: list[str], city: str
+    connection: Connection, address_parts: list[str], city: str, countries: list[str]
 ) -> list[RowMapping]:
     return list(
         connection.execute(
             text(
                 """
-                SELECT DISTINCT l.id, l.name, l.country_code, l.subdivision_code,
-                       o.location_label
-                FROM occurrences o JOIN localities l ON l.id = o.locality_id
-                WHERE o.location_label IS NOT NULL
-                  AND char_length(o.location_label) <= 500
-                  AND strpos(lower(l.name), lower(:city)) > 0
-                  AND NOT EXISTS (
-                      SELECT 1 FROM unnest(CAST(:parts AS text[])) AS part(value)
-                      WHERE strpos(lower(o.location_label), lower(part.value)) = 0
-                  )
-                ORDER BY l.name, o.location_label, l.id
+                WITH matches AS (
+                    SELECT DISTINCT ON (l.id, address.key)
+                           l.id, l.name, l.country_code, l.subdivision_code,
+                           o.location_label
+                    FROM occurrences o JOIN localities l ON l.id = o.locality_id
+                    CROSS JOIN LATERAL (
+                        SELECT CAST(:profiles AS jsonb) -> l.country_code AS aliases
+                    ) profile
+                    CROSS JOIN LATERAL (
+                        SELECT address_search_key(
+                            o.label_search_key, profile.aliases
+                        ) AS key
+                    ) address
+                    WHERE l.country_code = ANY(CAST(:countries AS text[]))
+                      AND o.location_label IS NOT NULL
+                      AND char_length(o.location_label) <= 500
+                      AND (:city = '' OR (
+                          location_search_key(:city) <> ''
+                          AND strpos(l.name_search_key, location_search_key(:city)) > 0
+                      ))
+                      AND NOT EXISTS (
+                          SELECT 1 FROM unnest(CAST(:parts AS text[])) AS part(value)
+                          WHERE NOT address_search_matches(
+                              address.key,
+                              address_search_key(
+                                  location_search_key(part.value), profile.aliases
+                              )
+                          )
+                      )
+                    ORDER BY l.id, address.key, o.id
+                )
+                SELECT id, name, country_code, subdivision_code, location_label
+                FROM matches
+                ORDER BY array_position(CAST(:countries AS text[]), country_code),
+                         name, location_label, id
                 LIMIT 20
                 """
             ),
-            {"parts": address_parts, "city": city},
+            {
+                "parts": address_parts,
+                "city": city,
+                "countries": countries,
+                "profiles": json.dumps(
+                    {code: ADDRESS_PROFILES[code] for code in countries}
+                ),
+            },
         ).mappings()
     )
 
@@ -138,8 +177,10 @@ def list_public_occurrences(
     end_month: int | None,
     after_id: int,
     limit: int,
-    place: str = "",
+    place: str,
+    country_code: str,
 ) -> tuple[int, datetime | None, list[RowMapping]]:
+    profile = ADDRESS_PROFILES.get(country_code)
     filters = {
         "id": locality_id,
         "year": year,
@@ -147,10 +188,14 @@ def list_public_occurrences(
         "end_year": end_year,
         "end_month": end_month,
         "place": place,
+        "profile": json.dumps(profile) if profile else None,
     }
     predicate = """
         o.locality_id = :id
-        AND (:place = '' OR strpos(lower(o.location_label), lower(:place)) > 0)
+        AND (:place = '' OR address_search_matches(
+            address_search_key(o.label_search_key, CAST(:profile AS jsonb)),
+            address_search_key(location_search_key(:place), CAST(:profile AS jsonb))
+        ))
     """
     predicate = f"{predicate} AND {PERIOD_FILTER}"
     total, latest_published_at = connection.execute(

@@ -93,6 +93,38 @@ publicada e transfere as evidências. O bloqueio da proposta durante a revisão
 serializa decisões concorrentes. A gravação da decisão, a atualização da
 proposta e a publicação usam a mesma transação.
 
+### Chaves de busca
+
+O banco deriva chaves textuais para nomes de localidades e descrições
+de ocorrências ao inserir ou atualizar registros. A busca desconsidera
+caixa, acentos, pontuação e espaços repetidos. Para endereços brasileiros,
+tokens como `av.` e `r.` equivalem a `avenida` e `rua`. A consulta usa
+a mesma normalização para o termo digitado e para os registros existentes.
+
+Os resultados de endereço agrupam grafias equivalentes dentro de cada
+município e exibem a descrição original do primeiro registro do grupo.
+Uma busca com número compara a sequência como palavras inteiras. As chaves
+servem à consulta. IDs de localidades e referências oficiais identificam
+os registros, e os números, coordenadas e precisões informados continuam
+associados às respectivas ocorrências.
+
+### Perfis de busca por país
+
+O país principal e os países habilitados são opções da implantação.
+A busca consulta os países habilitados e usa o `country_code` da
+localidade para escolher o perfil de cada resultado. Em caso de
+homônimos, os resultados permanecem separados. Entre correspondências
+equivalentes, o país principal aparece primeiro. A API também aceita
+`country` para restringir a busca a um país habilitado.
+
+Os perfis ficam em `app/domain/address_profiles.py`. Cada perfil pode
+definir equivalências para tokens inteiros ou só para o último token
+do logradouro. No perfil dos EUA, por exemplo, `St.` no fim equivale a
+`Street`, preservando `St.` no começo de nomes como `St. Louis`.
+A migração adiciona a função PostgreSQL que aplica o perfil fornecido
+pela API e preserva a assinatura anterior. Adicionar novas abreviações
+ao catálogo dispensa uma nova migração.
+
 ## Consequências
 
 Os vínculos das ocorrências usam o identificador interno da localidade. Para

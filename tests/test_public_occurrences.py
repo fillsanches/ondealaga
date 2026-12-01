@@ -191,3 +191,157 @@ def test_public_page_filters_dates_and_reports_coverage(
                 assert missing.status_code == 404
     finally:
         engine.dispose()
+
+
+@pytest.mark.skipif(
+    os.getenv("POSTGRES_HOST") != "checks-db",
+    reason="Run with the isolated Compose checks database.",
+)
+def test_place_search_normalizes_stored_labels_and_queries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine = create_engine(database_url())
+    try:
+        with engine.connect() as connection:
+            locality_id = connection.execute(
+                text(
+                    "INSERT INTO localities (name, country_code, subdivision_code) "
+                    "VALUES ('São Paulo', 'BR', 'SP') RETURNING id"
+                )
+            ).scalar_one()
+            original_label = "Av. das Nações Unidas, Pinheiros"
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO occurrences (
+                        locality_id, event_type, occurred_year, location_label
+                    )
+                    VALUES (:city, 'flood', 2026, :label)
+                    """
+                ),
+                [
+                    {"city": locality_id, "label": label}
+                    for label in (
+                        original_label,
+                        "AVENIDA DAS NACOES UNIDAS - Pinheiros",
+                        "R. das Acácias, 25",
+                        "Rua das Acácias, 250",
+                    )
+                ],
+            )
+            adapter = SimpleNamespace(connect=lambda: nullcontext(connection))
+            monkeypatch.setattr(public_occurrences, "public_engine", lambda: adapter)
+
+            with TestClient(app) as client:
+                for city in ("São Paulo", "sao  paulo", "SAO PAULO"):
+                    localities = client.get("/api/localities", params={"name": city})
+                    assert localities.status_code == 200
+                    assert localities.json()[0]["name"] == "São Paulo"
+
+                for prefix in ("Av.", "av", "avenida"):
+                    address = f"{prefix} das nacoes unidas, Pinheiros, sao paulo"
+                    places = client.get("/api/places", params={"q": address})
+                    assert places.status_code == 200
+                    assert [place["location_label"] for place in places.json()] == [
+                        original_label
+                    ]
+
+                for prefix in ("r.", "r", "rua"):
+                    address = f"{prefix} das acacias, 25"
+                    places = client.get("/api/places", params={"q": address})
+                    assert places.status_code == 200
+                    assert [place["location_label"] for place in places.json()] == [
+                        "R. das Acácias, 25"
+                    ]
+
+                endpoint = f"/api/localities/{locality_id}/occurrences"
+                options = {"year": 2026, "place": original_label}
+                items = client.get(endpoint, params=options).json()["items"]
+                assert [item["location_label"] for item in items] == [
+                    original_label,
+                    "AVENIDA DAS NACOES UNIDAS - Pinheiros",
+                ]
+                options["place"] = "rua das acacias, 25"
+                items = client.get(endpoint, params=options).json()["items"]
+                assert [item["location_label"] for item in items] == [
+                    "R. das Acácias, 25"
+                ]
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.skipif(
+    os.getenv("POSTGRES_HOST") != "checks-db",
+    reason="Run with the isolated Compose checks database.",
+)
+def test_place_search_uses_the_country_of_each_candidate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SEARCH_PRIMARY_COUNTRY", "US")
+    monkeypatch.setenv("SEARCH_COUNTRIES", "ALL")
+    engine = create_engine(database_url())
+    try:
+        with engine.connect() as connection:
+            for country, label in (
+                ("BR", "Rua do Carmo"),
+                ("US", "123 Main St."),
+                ("ES", "C/ Mayor"),
+            ):
+                locality_id = connection.execute(
+                    text(
+                        "INSERT INTO localities (name, country_code) "
+                        "VALUES ('Villa Exemplo', :country) RETURNING id"
+                    ),
+                    {"country": country},
+                ).scalar_one()
+                connection.execute(
+                    text(
+                        "INSERT INTO occurrences "
+                        "(locality_id, event_type, occurred_year, location_label) "
+                        "VALUES (:city, 'flood', 2026, :label)"
+                    ),
+                    {"city": locality_id, "label": label},
+                )
+            adapter = SimpleNamespace(connect=lambda: nullcontext(connection))
+            monkeypatch.setattr(public_occurrences, "public_engine", lambda: adapter)
+
+            with TestClient(app) as client:
+                response = client.get(
+                    "/api/localities", params={"name": "Villa Exemplo"}
+                )
+                assert [city["country_code"] for city in response.json()] == [
+                    "US",
+                    "BR",
+                    "ES",
+                ]
+                for country, address, label in (
+                    ("BR", "R. do Carmo", "Rua do Carmo"),
+                    ("US", "123 Main Street", "123 Main St."),
+                    ("ES", "calle Mayor", "C/ Mayor"),
+                ):
+                    places = client.get(
+                        "/api/places", params={"q": f"{address}, Villa Exemplo"}
+                    ).json()
+                    matches = [
+                        (place["country_code"], place["location_label"])
+                        for place in places
+                    ]
+                    assert matches == [(country, label)]
+                    city_id = places[0]["id"]
+                    occurrences = client.get(
+                        f"/api/localities/{city_id}/occurrences",
+                        params={"year": 2026, "place": address},
+                    )
+                    assert occurrences.json()["total"] == 1
+
+                places = client.get(
+                    "/api/places",
+                    params={"q": "R. do Carmo, Villa Exemplo", "country": "US"},
+                )
+                assert places.json() == []
+                disabled = client.get(
+                    "/api/localities", params={"name": "Villa Exemplo", "country": "PT"}
+                )
+                assert disabled.status_code == 422
+    finally:
+        engine.dispose()
