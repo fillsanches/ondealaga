@@ -36,6 +36,10 @@ services:
     environment:
       <<: *database-credentials
       POSTGRES_HOST: db
+      AUTH_PUBLIC_ORIGIN: ${AUTH_PUBLIC_ORIGIN:-}
+      AUTH_GOOGLE_CLIENT_ID: ${AUTH_GOOGLE_CLIENT_ID:-}
+      AUTH_GOOGLE_CLIENT_SECRET: ${AUTH_GOOGLE_CLIENT_SECRET:-}
+      AUTH_STATE_SECRET: ${AUTH_STATE_SECRET:-}
       SEARCH_PRIMARY_COUNTRY: ${SEARCH_PRIMARY_COUNTRY:-BR}
       SEARCH_COUNTRIES: ${SEARCH_COUNTRIES:-}
     depends_on:
@@ -46,7 +50,7 @@ services:
       - -c
       - >-
         uv run --locked --no-dev alembic upgrade head &&
-        exec .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+        exec .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log
     healthcheck:
       test:
         - CMD
