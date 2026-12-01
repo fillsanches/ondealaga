@@ -63,6 +63,38 @@ export function SiteHeader() {
   );
 }
 
+export function SiteFooter() {
+  const link = (label, href) => h('li', { key: href }, h('a', { href }, t(label)));
+  return h('footer', { className: 'site-footer' },
+    h('div', { className: 'container' },
+      h('div', { className: 'footer-grid' },
+        h('div', null,
+          h('a', { className: 'footer-name', href: '/' }, 'Onde Alaga'),
+          h('p', { className: 'footer-summary' }, t('Public map of flood records in Brazil.')),
+        ),
+        h('nav', { 'aria-labelledby': 'footer-resources' },
+          h('h2', { id: 'footer-resources' }, t('Useful resources')),
+          h('ul', null,
+            link('Search the map', '/pesquisar'),
+            link('What to do', '/como-agir'),
+            link('Useful numbers', '/telefones-uteis'),
+          ),
+        ),
+        h('nav', { 'aria-labelledby': 'footer-project' },
+          h('h2', { id: 'footer-project' }, t('Project')),
+          h('ul', null,
+            link('About', '/sobre'),
+            h('li', null, h(NewTabLink, { href: 'https://github.com/fillsanches/ondealaga' }, t('Project GitHub'))),
+            h('li', null, h(NewTabLink, { href: 'https://github.com/fillsanches/ondealaga/blob/main/LICENSE' }, t('MIT License'))),
+          ),
+        ),
+      ),
+      h('p', { className: 'footer-credit' }, t('Created by'), ' ',
+        h(NewTabLink, { href: 'https://www.linkedin.com/in/fellipesanches/' }, 'Fellipe Sanches · LinkedIn')),
+    ),
+  );
+}
+
 export function NewsStrip({ locality }) {
   const list = useRef(null);
   const contentId = useId();

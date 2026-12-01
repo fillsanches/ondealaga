@@ -5,7 +5,7 @@ import { HomeBackground } from './home-background.js';
 import { OccurrenceMap } from './map.js';
 import { usePreference } from './preferences.js';
 import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeriod, safeEvidenceUrl, validRange, yearOptions } from './query.js';
-import { getPageTitle, NewsStrip, SiteHeader, SitePage } from './site-sections.js';
+import { getPageTitle, NewsStrip, SiteFooter, SiteHeader, SitePage } from './site-sections.js';
 import { TerritorialSummary, territoryHref } from './territorial-summary.js';
 import { Combobox } from './ui/combobox.js';
 import { AdSlot, Alert, Badge, Button, Card, Input, NativeSelect } from './ui/primitives.js';
@@ -362,3 +362,4 @@ function App() {
 
 globalThis.ReactDOM.createRoot(document.getElementById('site-header')).render(h(SiteHeader));
 globalThis.ReactDOM.createRoot(document.getElementById('app')).render(h(App));
+globalThis.ReactDOM.createRoot(document.getElementById('site-footer')).render(h(SiteFooter));
