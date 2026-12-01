@@ -36,7 +36,7 @@ export function SiteHeader() {
   } },
     h('div', { className: 'topbar-inner' },
       h('a', { className: 'wordmark', href: '/' },
-        h('img', { src: '/assets/onde-alaga-logo.png', alt: 'onde alaga?', width: 2172, height: 724 }),
+        h('img', { src: '/assets/onde-alaga-logo.png', alt: 'onde alaga?', width: 297, height: 54 }),
       ),
       h('div', { className: 'menu-toggle', ref: toggle },
         h(Button, { variant: 'outline', 'aria-expanded': open, 'aria-controls': 'main-navigation', onClick: () => setOpen(!open) },
