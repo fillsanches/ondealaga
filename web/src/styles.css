@@ -66,8 +66,18 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
 .site-tile { min-block-size: 0; border: 1px solid var(--border); border-radius: var(--radius); }
 .site-alert > .cds--inline-notification { margin-block: .5rem; max-inline-size: none; }
 .site-alert > .cds--btn { margin: .5rem; }
-.year-combobox .cds--list-box__menu { max-block-size: min(18rem, 45dvh); z-index: 1100; }
-.year-combobox .cds--text-input { padding-inline-start: 10px; }
+.year-combobox .cds--list-box__menu {
+  max-block-size: min(18rem, 45dvh);
+  z-index: 1100;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.year-combobox .cds--list-box__field { width: 100%; padding-inline: 0; }
+.year-combobox .cds--list-box__field .cds--text-input {
+  flex: 1 1 0;
+  padding-inline: 10px 0;
+}
 .search-results { margin: 16px 0 0; padding: 0; list-style: none; }
 .search-results a { display: block; padding: 10px 0; border-top: 1px solid var(--border); }
 .search-message { color: var(--muted); margin-bottom: 0; }
@@ -85,7 +95,7 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
 .period-form, .period-fields, .period-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .period-form { font-size: var(--text-ui); }
 .period-field { display: flex; align-items: center; gap: 6px; }
-.period-year .year-combobox { width: 112px; }
+.period-year .year-combobox { width: 9rem; }
 .period-month .cds--select-input { min-width: 125px; }
 .period-form label { margin: 0; white-space: nowrap; }
 .period-form { --control-height: 36px; }
