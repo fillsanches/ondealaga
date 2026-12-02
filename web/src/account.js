@@ -45,6 +45,8 @@ export function AccountPage({ registering }) {
   if (session.authenticated) {
     return h('div', { className: 'account-card' },
       h('p', null, t('You are signed in.')),
+      session.account_id && h('p', null, t('Your account ID is {id}.', { id: session.account_id })),
+      session.can_review && h(Button, { href: '/editorial' }, t('Editorial review')),
       h(Button, { type: 'button', onClick: signOut, disabled: signingOut }, t('Sign out')),
       logoutError && h('p', { role: 'alert' }, t('Could not sign out. Try again.')),
     );

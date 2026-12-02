@@ -11,7 +11,12 @@ from joserfc.errors import JoseError
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.infrastructure.accounts import create_session, revoke_session, session_exists
+from app.infrastructure.accounts import (
+    SessionAccount,
+    create_session,
+    find_session_account,
+    revoke_session,
+)
 
 SESSION_SECONDS = 8 * 60 * 60
 CALLBACK_PATH = "/api/auth/google/callback"
@@ -96,15 +101,23 @@ def _redirect(path: str) -> RedirectResponse:
     )
 
 
-@router.get("/session")
-def session_status(request: Request) -> JSONResponse:
+def session_account(request: Request) -> SessionAccount | None:
     settings = request.app.state.auth_settings
     token = request.cookies.get(settings.cookie) if settings else None
+    return find_session_account(token) if token else None
+
+
+@router.get("/session")
+def session_status(request: Request) -> JSONResponse:
+    account = session_account(request)
+    status = {
+        "enabled": request.app.state.auth_settings is not None,
+        "authenticated": account is not None,
+    }
+    if account:
+        status.update(account_id=account.id, can_review=account.can_review)
     return JSONResponse(
-        {
-            "enabled": settings is not None,
-            "authenticated": bool(token and session_exists(token)),
-        },
+        status,
         headers={"Cache-Control": "no-store"},
     )
 

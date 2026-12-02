@@ -162,10 +162,16 @@ com localidade, tipo, data e precisão geográfica conhecidas, acompanhadas de
 URL e trecho de evidência. Campos desconhecidos ficam vazios. Propor cobertura
 somente quando a referência documentar o intervalo consultado.
 
-Exibir o andamento e o resultado da execução: horário, etapa, fontes
+O histórico da fila editorial já mostra o horário de início, o recorte,
+o estado e as contagens das importações manuais. Para as etapas futuras,
+exibir o andamento e o resultado da execução: horário, etapa, fontes
 processadas, candidatos, falhas por fonte e consumo estimado de IA quando
 disponível. Permitir reprocessar uma etapa com o bruto ainda disponível e
 interromper o trabalho pendente, preservando os resultados já concluídos.
+
+A fila privada em `/editorial` permite examinar evidências e registrar
+uma aprovação ou rejeição individual com justificativa. O acesso é
+concedido a uma conta e validado pelo servidor a cada requisição.
 
 Na revisão, mostrar a proposta ao lado da evidência. O revisor autorizado
 pode corrigir, rejeitar, vincular a uma ocorrência existente ou aprovar

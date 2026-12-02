@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from hashlib import sha256
@@ -6,6 +7,12 @@ from secrets import token_urlsafe
 from sqlalchemy import Engine, create_engine, text
 
 from app.infrastructure.database import database_url
+
+
+@dataclass(frozen=True)
+class SessionAccount:
+    id: int
+    can_review: bool
 
 
 @lru_cache(maxsize=1)
@@ -60,17 +67,18 @@ def create_session(subject: str, previous_token: str | None, lifetime: int) -> s
     return token
 
 
-def session_exists(token: str) -> bool:
+def find_session_account(token: str) -> SessionAccount | None:
     with account_engine().connect() as connection:
-        return connection.execute(
+        row = connection.execute(
             text("""
-                SELECT EXISTS (
-                    SELECT 1 FROM account_sessions
-                    WHERE token_digest = :digest AND expires_at > now()
-                )
+                SELECT accounts.id, accounts.can_review
+                FROM account_sessions
+                JOIN accounts ON accounts.id = account_sessions.account_id
+                WHERE token_digest = :digest AND expires_at > now()
             """),
             {"digest": _digest(token)},
-        ).scalar_one()
+        ).one_or_none()
+        return SessionAccount(row.id, row.can_review) if row else None
 
 
 def revoke_session(token: str) -> None:
