@@ -66,7 +66,7 @@ def test_gemini_requires_a_literal_excerpt(monkeypatch: pytest.MonkeyPatch) -> N
         }
         return io.BytesIO(json.dumps(response).encode())
 
-    monkeypatch.setattr(gemini_floods, "urlopen", respond)
+    monkeypatch.setattr(gemini_floods, "open_gemini", respond)
     municipality = Municipality("3302700", "Maricá", "RJ")
     args = (
         document,
@@ -79,6 +79,21 @@ def test_gemini_requires_a_literal_excerpt(monkeypatch: pytest.MonkeyPatch) -> N
     answer["excerpt"] = "Invented excerpt."
     with pytest.raises(ValueError, match="texto original"):
         gemini_floods.extract_events(*args)
+
+
+def test_gemini_rejects_oversized_response(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gemini_floods, "MAX_RESPONSE_BYTES", 64)
+    monkeypatch.setattr(
+        gemini_floods, "open_gemini", lambda *args, **kwargs: io.BytesIO(b"x" * 65)
+    )
+    with pytest.raises(ValueError, match="excede o tamanho"):
+        gemini_floods.extract_events(
+            "Public flood report.",
+            Municipality("3302700", "Marica", "RJ"),
+            "Public source",
+            "https://example.org/source",
+            "test",
+        )
 
 
 @pytest.mark.skipif(

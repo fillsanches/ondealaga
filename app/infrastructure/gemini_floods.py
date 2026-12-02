@@ -2,7 +2,7 @@ import hashlib
 import json
 import re
 from typing import Literal
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from pydantic import BaseModel, Field, TypeAdapter
 
@@ -11,6 +11,15 @@ from app.infrastructure.brazil_data import ImportedEvent, Municipality
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 PROMPT_VERSION = "1"
+MAX_RESPONSE_BYTES = 1_000_000
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+open_gemini = build_opener(NoRedirect()).open
 
 
 class ExtractedFlood(BaseModel):
@@ -65,8 +74,11 @@ def extract_events(
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
     )
-    with urlopen(request, timeout=60) as response:
-        result = json.load(response)
+    with open_gemini(request, timeout=60) as response:
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise ValueError("A resposta do Gemini excede o tamanho aceito.")
+    result = json.loads(body)
     candidates = result.get("candidates", [])
     if not candidates or candidates[0].get("finishReason") != "STOP":
         raise ValueError("O Gemini não retornou uma extração completa.")
