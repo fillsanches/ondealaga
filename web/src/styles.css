@@ -335,6 +335,8 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
 .report-date { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ingestion-runs { margin-block-start: 16px; }
 .ingestion-runs li { margin-block: 8px; }
+.editorial-import-form { display: grid; gap: 8px; max-width: 30rem; margin-block-end: 16px; }
+.editorial-import-form .cds--btn { justify-self: start; }
 .editorial-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; align-items: start; }
 .editorial-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 .editorial-items { list-style: none; margin: 0; padding: 0; }

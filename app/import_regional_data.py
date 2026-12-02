@@ -110,12 +110,15 @@ def prepare_import(
     return [], events, 0, sha256(data).hexdigest()
 
 
-def execute_import(args: Namespace) -> None:
-    code = getattr(args, "municipality", None)
+def validate_municipality(region: str, code: str | None) -> None:
     if code is not None:
-        _, states = REGIONS[args.region]
+        _, states = REGIONS[region]
         if not re.fullmatch(r"[0-9]{7}", code) or code[:2] not in states.values():
             raise ValueError("Informe um código IBGE de município da região.")
+
+
+def execute_import(args: Namespace, *, run_id: int | None = None) -> None:
+    validate_municipality(args.region, getattr(args, "municipality", None))
     if args.dry_run:
         municipalities, events, skipped, _ = prepare_import(args)
         print_preview(args, municipalities, events, skipped)
@@ -126,14 +129,15 @@ def execute_import(args: Namespace) -> None:
 
     engine = create_engine(database_url())
     try:
-        with engine.begin() as connection:
-            run_id = start_run(
-                connection,
-                args.command,
-                args.region,
-                getattr(args, "municipality", None),
-                getattr(args, "model", None),
-            )
+        if run_id is None:
+            with engine.begin() as connection:
+                run_id = start_run(
+                    connection,
+                    args.command,
+                    args.region,
+                    getattr(args, "municipality", None),
+                    getattr(args, "model", None),
+                )
         print(f"Execução #{run_id}.", flush=True)
         fingerprint = None
         try:

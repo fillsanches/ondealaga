@@ -49,6 +49,53 @@ def finish_run(
     )
 
 
+def enqueue_run(
+    connection: Connection, connector: str, region: str, municipality_code: str | None
+) -> int:
+    connection.execute(text("SELECT pg_advisory_xact_lock(724331, 4)"))
+    values = {
+        "connector": connector,
+        "region": region,
+        "municipality": municipality_code,
+    }
+    existing = connection.execute(
+        text("""
+            SELECT id FROM ingestion_runs
+            WHERE connector = :connector AND region = :region
+              AND municipality_code IS NOT DISTINCT FROM :municipality
+              AND status = 'queued'
+            ORDER BY id LIMIT 1
+        """),
+        values,
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+    return connection.execute(
+        text("""
+            INSERT INTO ingestion_runs (connector, region, municipality_code, status)
+            VALUES (:connector, :region, :municipality, 'queued') RETURNING id
+        """),
+        values,
+    ).scalar_one()
+
+
+def claim_run(connection: Connection) -> RowMapping | None:
+    return (
+        connection.execute(
+            text("""
+            UPDATE ingestion_runs SET status = 'running', started_at = now()
+            WHERE id = (
+                SELECT id FROM ingestion_runs WHERE status = 'queued'
+                ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED
+            )
+            RETURNING id, connector, region, municipality_code
+        """),
+        )
+        .mappings()
+        .one_or_none()
+    )
+
+
 def list_runs(connection: Connection) -> list[RowMapping]:
     return list(
         connection.execute(

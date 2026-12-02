@@ -22,7 +22,16 @@ requisição editorial, inclusive para sessões já abertas.
 
 ## Acompanhar importações
 
-A fila mostra as últimas 50 execuções. As contagens distinguem propostas
+O painel em `/editorial` permite enfileirar IBGE por região ou Atlas
+por região com código IBGE opcional. Para processar a fila em um serviço
+separado, inicie o executor.
+
+```powershell
+docker compose --profile ingestion up -d --build ingestion
+```
+
+Solicitações iguais que ainda aguardam na fila reutilizam o mesmo ID.
+O painel mostra as últimas 50 execuções. As contagens distinguem propostas
 criadas, repetidas, sem município cadastrado e linhas inválidas. Cada
 execução registra o recorte, horários e, em caso de sucesso, o SHA-256
 da entrada. A prévia com `--dry-run` fica fora do histórico.
