@@ -5,7 +5,7 @@ import { HomeBackground } from './home-background.js';
 import { OccurrenceMap } from './map.js';
 import { usePreference } from './preferences.js';
 import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeriod, safeEvidenceUrl, validRange, yearOptions } from './query.js';
-import { getPageTitle, NewsStrip, SiteHeader, SitePage } from './site-sections.js';
+import { getPageTitle, NewsStrip, SiteFooter, SiteHeader, SitePage } from './site-sections.js';
 import { TerritorialSummary, territoryHref } from './territorial-summary.js';
 import { Combobox } from './ui/combobox.js';
 import { AdSlot, Alert, Badge, Button, Card, Input, NativeSelect } from './ui/primitives.js';
@@ -338,11 +338,18 @@ function App() {
     path !== '/pesquisar' && h('section', { className: 'home-hero', id: 'pesquisar' },
       h(HomeBackground),
       h('div', { className: 'home' },
-        h('h1', null, t("Where has it flooded?")),
-        h('p', { className: 'home-summary' }, t("Browse records by municipality and period. Review the evidence and source coverage.")),
-        h(LocalitySearch, { period }),
-        h('a', { className: 'back-link', href: territoryHref(period) }, t('Browse by state')),
-        h('a', { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
+        h('div', { className: 'home-main' },
+          h('h1', null, t("Where has it flooded?")),
+          h('p', { className: 'home-summary' }, t("Browse records by municipality and period. Review the evidence and source coverage.")),
+          h(LocalitySearch, { period }),
+          h('a', { className: 'back-link', href: territoryHref(period) }, t('Browse by state')),
+          h('a', { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
+        ),
+        h('nav', { className: 'home-guide', 'aria-label': t('Useful resources') },
+          h('a', { href: '/como-agir', className: 'home-guide-link' }, t('What to do')),
+          h('a', { href: '/noticias', className: 'home-guide-link' }, t('Flood news')),
+          h('a', { href: '/campanhas', className: 'home-guide-link' }, t('Campaigns')),
+        ),
       ),
     ),
     path === '/pesquisar' && h('div', { className: 'container national-search' },
@@ -355,3 +362,4 @@ function App() {
 
 globalThis.ReactDOM.createRoot(document.getElementById('site-header')).render(h(SiteHeader));
 globalThis.ReactDOM.createRoot(document.getElementById('app')).render(h(App));
+globalThis.ReactDOM.createRoot(document.getElementById('site-footer')).render(h(SiteFooter));

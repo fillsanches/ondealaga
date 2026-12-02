@@ -208,4 +208,10 @@ export default {
   "Simplified base map unavailable. Showing the standard map.": "Base simplificada indisponível. Exibindo o mapa padrão.",
   " (opens in a new tab)": " (abre em nova aba)",
   "Call {service} at {number}": "Ligar para {service} no {number}",
+  "Useful resources": "Recursos úteis",
+  "Public map of flood records in Brazil.": "Mapa público de registros de alagamentos no Brasil.",
+  "Project": "Projeto",
+  "Project GitHub": "GitHub do projeto",
+  "MIT License": "Licença MIT",
+  "Created by": "Criado por",
 };

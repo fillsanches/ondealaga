@@ -36,7 +36,7 @@ export function SiteHeader() {
   } },
     h('div', { className: 'topbar-inner' },
       h('a', { className: 'wordmark', href: '/' },
-        h('img', { src: '/assets/onde-alaga-logo.png', alt: 'onde alaga?', width: 2172, height: 724 }),
+        h('img', { src: '/assets/onde-alaga-logo.png', alt: 'onde alaga?', width: 297, height: 54 }),
       ),
       h('div', { className: 'menu-toggle', ref: toggle },
         h(Button, { variant: 'outline', 'aria-expanded': open, 'aria-controls': 'main-navigation', onClick: () => setOpen(!open) },
@@ -59,6 +59,38 @@ export function SiteHeader() {
           key: href, href, 'aria-current': currentPage(href),
         }, label)),
       ),
+    ),
+  );
+}
+
+export function SiteFooter() {
+  const link = (label, href) => h('li', { key: href }, h('a', { href }, t(label)));
+  return h('footer', { className: 'site-footer' },
+    h('div', { className: 'container' },
+      h('div', { className: 'footer-grid' },
+        h('div', null,
+          h('a', { className: 'footer-name', href: '/' }, 'Onde Alaga'),
+          h('p', { className: 'footer-summary' }, t('Public map of flood records in Brazil.')),
+        ),
+        h('nav', { 'aria-labelledby': 'footer-resources' },
+          h('h2', { id: 'footer-resources' }, t('Useful resources')),
+          h('ul', null,
+            link('Search the map', '/pesquisar'),
+            link('What to do', '/como-agir'),
+            link('Useful numbers', '/telefones-uteis'),
+          ),
+        ),
+        h('nav', { 'aria-labelledby': 'footer-project' },
+          h('h2', { id: 'footer-project' }, t('Project')),
+          h('ul', null,
+            link('About', '/sobre'),
+            h('li', null, h(NewTabLink, { href: 'https://github.com/fillsanches/ondealaga' }, t('Project GitHub'))),
+            h('li', null, h(NewTabLink, { href: 'https://github.com/fillsanches/ondealaga/blob/main/LICENSE' }, t('MIT License'))),
+          ),
+        ),
+      ),
+      h('p', { className: 'footer-credit' }, t('Created by'), ' ',
+        h(NewTabLink, { href: 'https://www.linkedin.com/in/fellipesanches/' }, 'Fellipe Sanches')),
     ),
   );
 }
