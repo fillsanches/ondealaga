@@ -329,6 +329,10 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
   .home-guide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 }
 
+.community-report { max-width: 44rem; }
+.community-report form { display: grid; gap: 16px; }
+.community-report .cds--btn { justify-self: start; }
+.report-date { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ingestion-runs { margin-block-start: 16px; }
 .ingestion-runs li { margin-block: 8px; }
 .editorial-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; align-items: start; }

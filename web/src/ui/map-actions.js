@@ -2,7 +2,6 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, Input, Link } from './primitives.js';
 import { Icon } from './icons.js';
 import { t } from '../i18n.js';
-import { countryAt } from '../map-geography.js';
 import { mapLink } from '../map-view.js';
 import { usePreference } from '../preferences.js';
 
@@ -20,7 +19,7 @@ export function MapZoom({ map }) {
   );
 }
 
-export function MapActions({ getView }) {
+export function MapActions({ getView, reportHref }) {
   const [notice, setNotice] = useState(null);
   const [collapsed, setCollapsed] = usePreference('mapToolsCollapsed', false);
   const manualLink = useRef(null);
@@ -60,18 +59,11 @@ export function MapActions({ getView }) {
     await copyLink(url);
   }
 
-  function reportFlood() {
-    const view = getView();
-    setNotice({ text: view && countryAt(view) === 'BR'
-      ? t("Flood reporting will be available in a later release.")
-      : t("Flood reporting is limited to Brazil.") });
-  }
-
   return h('div', { className: 'map-tools', 'data-collapsed': collapsed },
     h('div', { className: 'map-toolbar' },
       h('div', { id: 'map-actions', className: 'map-toolbar-items', role: 'group',
         'aria-label': t("Map actions"), hidden: collapsed },
-        h(MapAction, { icon: 'geo-alt', label: t("Report a flood"), onClick: reportFlood }),
+        h(MapAction, { icon: 'geo-alt', label: t('Report a flood'), href: reportHref || undefined, disabled: !reportHref }),
         h(MapAction, { icon: 'bookmark', label: t("Save view"), onClick: () =>
           setNotice({ text: t("Saving views will be available in a later release.") }) }),
         h(MapAction, { icon: 'star', label: t("Add to favorites (sign-in required)"), onClick: () =>

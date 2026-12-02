@@ -37,6 +37,8 @@ mesmo recorte, com deduplicação pela identidade de origem.
 
 ## Revisar
 
-Abra a proposta, confira a evidência e confirme a decisão. Registros com
+Abra a proposta, confira a evidência e confirme a decisão. Para relatos
+da comunidade, a fila privada mostra também a descrição e o alcance
+informados. A publicação segue o mesmo requisito de evidência. Registros com
 localização apenas municipal aparecem na lista pública da cidade. A
 revisão também pode ser feita pelo CLI, conforme o README.
