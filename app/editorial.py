@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, StringConstraints
@@ -6,9 +6,10 @@ from pydantic import BaseModel, StringConstraints
 from app.application.editorial_review import decide_proposal
 from app.auth import session_account
 from app.domain.editorial_review import ReviewOutcome
+from app.import_regional_data import validate_municipality
 from app.infrastructure.accounts import SessionAccount, account_engine
 from app.infrastructure.editorial_review import PostgresReviewStore
-from app.infrastructure.ingestion_runs import list_runs
+from app.infrastructure.ingestion_runs import enqueue_run, list_runs
 from app.infrastructure.proposals import get_proposal, list_pending_proposals
 
 router = APIRouter(prefix="/api/editorial", tags=["editorial"], include_in_schema=False)
@@ -34,6 +35,31 @@ class Decision(BaseModel):
     reason: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
     ]
+
+
+class RunRequest(BaseModel):
+    connector: Literal["ibge", "atlas"]
+    region: Literal["norte", "nordeste", "sudeste", "sul", "centro-oeste"]
+    municipality: str | None = None
+
+
+def require_origin(request: Request) -> None:
+    if request.headers.get("origin") != request.app.state.auth_settings.origin:
+        raise HTTPException(403, "Origin not allowed", headers=NO_CACHE)
+
+
+@router.post("/runs", status_code=202)
+def request_run(job: RunRequest, request: Request, _: Editor) -> dict:
+    require_origin(request)
+    try:
+        validate_municipality(job.region, job.municipality)
+        if job.connector == "ibge" and job.municipality is not None:
+            raise ValueError("O catálogo IBGE é importado por região.")
+    except ValueError as error:
+        raise HTTPException(422, str(error), headers=NO_CACHE) from error
+    with account_engine().begin() as connection:
+        run_id = enqueue_run(connection, job.connector, job.region, job.municipality)
+    return {"run_id": run_id}
 
 
 @router.get("/runs")
@@ -66,8 +92,7 @@ def proposal_detail(proposal_id: ProposalId, _: Editor) -> dict:
 def review(
     proposal_id: ProposalId, decision: Decision, request: Request, editor: Editor
 ) -> dict:
-    if request.headers.get("origin") != request.app.state.auth_settings.origin:
-        raise HTTPException(403, "Origin not allowed", headers=NO_CACHE)
+    require_origin(request)
     try:
         with account_engine().begin() as connection:
             occurrence_id = decide_proposal(

@@ -61,6 +61,20 @@ services:
       timeout: 3s
       retries: 30
 
+  ingestion:
+    profiles: [ingestion]
+    build:
+      context: .
+      target: api
+    environment:
+      <<: *database-credentials
+      POSTGRES_HOST: db
+    depends_on:
+      api:
+        condition: service_healthy
+    command: [".venv/bin/python", "-m", "app.ingestion_worker"]
+    restart: on-failure
+
   db:
     <<: *postgres
     volumes:

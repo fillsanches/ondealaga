@@ -167,7 +167,9 @@ com localidade, tipo, data e precisão geográfica conhecidas, acompanhadas de
 URL e trecho de evidência. Campos desconhecidos ficam vazios. Propor cobertura
 somente quando a referência documentar o intervalo consultado.
 
-O histórico da fila editorial já mostra o horário de início, o recorte,
+O painel já enfileira as fontes oficiais IBGE e Atlas por recorte. Um
+executor opcional separado da API processa os pedidos. O histórico mostra
+o horário de início, o recorte,
 o estado e as contagens das importações manuais. Para as etapas futuras,
 exibir o andamento e o resultado da execução: horário, etapa, fontes
 processadas, candidatos, falhas por fonte e consumo estimado de IA quando

@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useState } from 'react';
-import { InlineLoading, TextArea } from '@carbon/react';
+import { InlineLoading, Select, SelectItem, TextArea, TextInput } from '@carbon/react';
 import { useAccount } from './account.js';
 import { reportScopeLabels } from './community-report.js';
 import { locale, t } from './i18n.js';
@@ -42,16 +42,19 @@ export function EditorialPage() {
 function IngestionRuns() {
   const [runs, setRuns] = useState(null);
   const [error, setError] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision(value => value + 1);
 
   useEffect(() => {
     const controller = new AbortController();
+    setError(false);
     editorialRequest('/api/editorial/runs', { signal: controller.signal })
       .then(items => { if (!controller.signal.aborted) setRuns(items); })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
-  }, []);
+  }, [revision]);
 
-  const statuses = { running: 'Running', succeeded: 'Succeeded', failed: 'Failed' };
+  const statuses = { queued: 'Queued', running: 'Running', succeeded: 'Succeeded', failed: 'Failed' };
   const counts = {
     municipalities: 'Municipalities', created: 'Proposals created', repeated: 'Duplicates',
     missing: 'Municipalities not found', invalid: 'Invalid rows',
@@ -60,6 +63,8 @@ function IngestionRuns() {
 
   return h(Card, { className: 'ingestion-runs' },
     h('h2', null, t('Recent imports')),
+    h(ImportForm, { onQueued: refresh }),
+    h(Button, { variant: 'outline', onClick: refresh }, t('Refresh history')),
     error ? h(Alert, null, t('Could not load import history.'))
       : !runs ? h(InlineLoading, { description: t('Loading imports.') })
         : !runs.length ? h('p', null, t('No import runs yet.'))
@@ -70,6 +75,55 @@ function IngestionRuns() {
             run.counts && h('div', null, Object.entries(run.counts)
               .map(([name, count]) => t(counts[name] ?? name) + ': ' + count).join(' · ')),
           ))),
+  );
+}
+
+const importRegions = {
+  norte: 'North', nordeste: 'Northeast', sudeste: 'Southeast', sul: 'South', 'centro-oeste': 'Central-West',
+};
+
+function ImportForm({ onQueued }) {
+  const [connector, setConnector] = useState('ibge');
+  const [notice, setNotice] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function queue(event) {
+    event.preventDefault();
+    if (saving) return;
+    const fields = new FormData(event.currentTarget);
+    setSaving(true);
+    setNotice('');
+    setFailed(false);
+    try {
+      const result = await editorialRequest('/api/editorial/runs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          connector, region: fields.get('region'), municipality: fields.get('municipality')?.trim() || null,
+        }),
+      });
+      setNotice(t('Import {id} queued.', { id: result.run_id }));
+      onQueued();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return h('form', { className: 'editorial-import-form', onSubmit: queue },
+    h(Select, { id: 'import-connector', labelText: t('Import source'), value: connector,
+      onChange: event => setConnector(event.target.value) },
+    h(SelectItem, { value: 'ibge', text: 'IBGE' }),
+    h(SelectItem, { value: 'atlas', text: 'Atlas Digital' })),
+    h(Select, { id: 'import-region', name: 'region', labelText: t('Import region'), defaultValue: 'sudeste' },
+      Object.entries(importRegions).map(([value, label]) => h(SelectItem, { key: value, value, text: t(label) }))),
+    connector === 'atlas' && h(TextInput, { id: 'import-municipality', name: 'municipality',
+      labelText: t('Municipality IBGE code (optional)'), inputMode: 'numeric', pattern: '[0-9]{7}', maxLength: 7 }),
+    h(Button, { type: 'submit', disabled: saving }, t('Queue an import')),
+    notice && h('p', { role: 'status' }, notice),
+    failed && h(Alert, null, t('Could not queue the import.')),
   );
 }
 
