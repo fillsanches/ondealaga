@@ -1,38 +1,50 @@
 import { cp, mkdir } from 'node:fs/promises';
+import { build } from 'esbuild';
+import { compile } from 'sass';
 
-await mkdir('dist/assets/vendor', { recursive: true });
-await mkdir('dist/assets/vendor/icons', { recursive: true });
 await mkdir('dist/assets/vendor/flags', { recursive: true });
 await cp('index.html', 'dist/index.html');
-await cp('src', 'dist/assets', { recursive: true });
+await cp('src', 'dist/assets', {
+  recursive: true,
+  filter: source => !source.endsWith('.js') && !source.endsWith('carbon.css') && !source.endsWith('.scss'),
+});
 
 const vendorFiles = {
-  'react/umd/react.production.min.js': 'react.js',
-  'react/LICENSE': 'react-license.txt',
-  'react-dom/umd/react-dom.production.min.js': 'react-dom.js',
-  'react-dom/LICENSE': 'react-dom-license.txt',
   'leaflet/dist/leaflet.js': 'leaflet.js',
   'leaflet/dist/leaflet.css': 'leaflet.css',
   'leaflet/dist/images': 'images',
   'leaflet/LICENSE': 'leaflet-license.txt',
-  'bootstrap-icons/LICENSE': 'bootstrap-icons-license.txt',
   'flag-icons/LICENSE': 'flag-icons-license.txt',
   'flag-icons/flags/4x3/br.svg': 'flags/br.svg',
   'flag-icons/flags/4x3/us.svg': 'flags/us.svg',
   '@rapideditor/country-coder/dist/country-coder.iife.js': 'country-coder.js',
   '@rapideditor/country-coder/LICENSE.md': 'country-coder-license.txt',
+  '@carbon/react/LICENSE': 'carbon-license.txt',
+  '@fontsource/ibm-plex-sans/LICENSE': 'plex-license.txt',
+  'react/LICENSE': 'react-license.txt',
+  'react-dom/LICENSE': 'react-dom-license.txt',
 };
 for (const [source, target] of Object.entries(vendorFiles)) {
   await cp(`node_modules/${source}`, `dist/assets/vendor/${target}`, { recursive: true });
 }
 
-const mapIcons = [
-  'arrows-fullscreen', 'fullscreen-exit', 'geo-alt', 'bookmark',
-  'star', 'share', 'send', 'speedometer2', 'tools', 'dash-lg', 'layers',
-  'chevron-left', 'chevron-right', 'chevron-up', 'chevron-down',
-  'water', 'globe2', 'info-circle', 'exclamation-triangle', 'telephone-fill',
-  'newspaper', 'heart-fill', 'box-arrow-up-right',
-];
-for (const icon of mapIcons) {
-  await cp(`node_modules/bootstrap-icons/icons/${icon}.svg`, `dist/assets/vendor/icons/${icon}.svg`);
-}
+await build({
+  entryPoints: { app: 'src/app.js', carbon: 'src/carbon.css' },
+  outdir: 'dist/assets',
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  target: 'es2022',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  assetNames: 'fonts/[name]',
+  loader: { '.woff': 'file', '.woff2': 'file' },
+  plugins: [{
+    name: 'carbon-sass',
+    setup(builder) {
+      builder.onLoad({ filter: /carbon\.scss$/ }, ({ path }) => ({
+        contents: compile(path, { loadPaths: ['node_modules'], quietDeps: true }).css,
+        loader: 'css',
+      }));
+    },
+  }],
+});

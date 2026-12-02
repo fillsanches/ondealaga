@@ -1,10 +1,11 @@
+import { createElement as h, useEffect, useState } from 'react';
+import { Accordion, AccordionItem, InlineLoading } from '@carbon/react';
 import { brazilianState, capitalSearchHref, states } from './brazil-territories.js';
 import { locale, t } from './i18n.js';
 import { periodQuery, readJson } from './query.js';
 import { StateMap } from './state-map.js';
-import { Button, Card } from './ui/primitives.js';
+import { Alert, Button, Card, Link } from './ui/primitives.js';
 
-const { createElement: h, useEffect, useState } = globalThis.React;
 const counts = new Intl.NumberFormat(locale);
 
 export function territoryHref(period, subdivision) {
@@ -23,7 +24,7 @@ function TerritoryList({ groups, period, subdivision }) {
       ? `/municipios/${group.locality_id}?${periodQuery(period)}`
       : state && territoryHref(period, group.subdivision_code);
     return h('li', { key: subdivision ? group.locality_id : group.subdivision_code ?? 'unknown' },
-      href ? h('a', { href }, label) : h('span', null, label),
+      href ? h(Link, { href }, label) : h('span', null, label),
       h('span', { className: 'territory-count' }, counts.format(group.total)),
     );
   }));
@@ -68,7 +69,7 @@ export function TerritorialSummary({ period, subdivision, filters, showMap }) {
     'aria-labelledby': 'territory-title' },
     h('div', { className: 'territory-heading' },
       h('div', null,
-        subdivision && h('a', { className: 'back-link', href: territoryHref(period) },
+        subdivision && h(Link, { className: 'back-link', href: territoryHref(period) },
           t('← All states')),
         h('h2', { id: 'territory-title' }, state
           ? t('Occurrences in {state}', { state })
@@ -80,20 +81,20 @@ export function TerritorialSummary({ period, subdivision, filters, showMap }) {
     overview && h('p', { className: 'territory-map-description' },
       t('Totals count published occurrences in the selected period. Zero does not indicate source coverage.')),
     h(Card, { className: 'territory-card', 'aria-busy': !current },
-      !current && h('p', { role: 'status' }, t('Loading totals…')),
-      current?.failure && h('div', { role: 'alert' },
-        h('p', null, t('Could not load the territorial totals.')),
+      !current && h(InlineLoading, { description: t('Loading totals…') }),
+      current?.failure && h(Alert, null, t('Could not load the territorial totals.'),
         h(Button, { variant: 'outline', onClick: () => setRetry(value => value + 1) },
           t('Try again')),
       ),
       current?.groups && h(TerritoryList, { groups: current.groups, period, subdivision }),
-      overview && h('details', { className: 'territory-state-directory' },
-        h('summary', null, t('Browse all states')),
-        h('ul', { className: 'territory-results' }, ...overview.map(territory => (
-          h('li', { key: territory.id }, h('a', { href: territory.capitalHref }, territory.name),
-            current?.groups && h('span', { className: 'territory-count' }, counts.format(territory.total)),
-          )
-        ))),
+      overview && h(Accordion, { className: 'territory-state-directory', size: 'sm' },
+        h(AccordionItem, { title: t('Browse all states') },
+          h('ul', { className: 'territory-results' }, ...overview.map(territory => (
+            h('li', { key: territory.id }, h(Link, { href: territory.capitalHref }, territory.name),
+              current?.groups && h('span', { className: 'territory-count' }, counts.format(territory.total)),
+            )
+          ))),
+        ),
       ),
     ),
   );

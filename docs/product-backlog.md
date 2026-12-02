@@ -102,6 +102,11 @@ Implementar a integração com o login do fluxo de colaboração.
 
 ## Relatos de alagamento enviados pela comunidade
 
+A página do município oferece envio com conta autenticada. Cada relato
+entra como proposta pendente, com descrição para revisão, data na precisão
+conhecida, alcance e link opcional. A mesma tentativa pode ser reenviada
+sem duplicar o relato. A aprovação conserva o requisito de evidência.
+
 Permitir o envio manual por usuários, com cidade, data na precisão conhecida,
 descrição e alcance informado. Aceitar número de endereço, trecho da rua, rua
 com trecho desconhecido ou rua inteira explicitamente indicada. Mostrar a
@@ -162,10 +167,18 @@ com localidade, tipo, data e precisão geográfica conhecidas, acompanhadas de
 URL e trecho de evidência. Campos desconhecidos ficam vazios. Propor cobertura
 somente quando a referência documentar o intervalo consultado.
 
-Exibir o andamento e o resultado da execução: horário, etapa, fontes
+O painel já enfileira as fontes oficiais IBGE e Atlas por recorte. Um
+executor opcional separado da API processa os pedidos. O histórico mostra
+o horário de início, o recorte,
+o estado e as contagens das importações manuais. Para as etapas futuras,
+exibir o andamento e o resultado da execução: horário, etapa, fontes
 processadas, candidatos, falhas por fonte e consumo estimado de IA quando
 disponível. Permitir reprocessar uma etapa com o bruto ainda disponível e
 interromper o trabalho pendente, preservando os resultados já concluídos.
+
+A fila privada em `/editorial` permite examinar evidências e registrar
+uma aprovação ou rejeição individual com justificativa. O acesso é
+concedido a uma conta e validado pelo servidor a cada requisição.
 
 Na revisão, mostrar a proposta ao lado da evidência. O revisor autorizado
 pode corrigir, rejeitar, vincular a uma ocorrência existente ou aprovar
@@ -306,6 +319,22 @@ cidade antes de iniciar esta sprint.
 - Animar lentamente as letras de «Onde já alagou?» na home, como se
   flutuassem sobre a água. Preservar a legibilidade, oferecer pausa para
   movimento contínuo e usar a versão estática com `prefers-reduced-motion`.
+- Adicionar ao banner da home um radar giratório inspirado em
+  [Blue Radar, de Elizabeth Mirror](https://lottiefiles.com/free-animation/blue-radar-iCaDqn11ef).
+  Revelar cada exemplo ao passar o mouse, focar pelo teclado ou tocar em
+  um ponto. Usar o rótulo «Exemplos de fontes e contribuições» para indicar
+  que os pontos são demonstrativos. Permitir pausar e oferecer versão
+  estática com `prefers-reduced-motion`. Se for reutilizar a animação,
+  registrar o crédito e as condições da licença junto ao arquivo.
+
+  Os pontos comunitários ilustram três relatos fictícios.
+
+  - xa587 — «Alagou aqui em Salvador».
+  - tp333 — «Alagou aqui em São Paulo».
+  - yz100 — «Alagou aqui no Rio».
+
+  Os pontos institucionais mostram dados coletados da Defesa Civil,
+  dados coletados da prefeitura e dados coletados de uma API.
 
 ## Sprint futura Interessante
 

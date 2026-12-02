@@ -1,3 +1,7 @@
+import React, { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Accordion, AccordionItem, SelectItem } from '@carbon/react';
+import { Icon } from './ui/icons.js';
 import { brazilianState, capitalSearch } from './brazil-territories.js';
 import { locale, t } from './i18n.js';
 import { demoLocality, demoPage } from './demo.js';
@@ -8,9 +12,8 @@ import { coverageLabels, months, occurrenceDate, periodQuery, readJson, readPeri
 import { getPageTitle, NewsStrip, SiteFooter, SiteHeader, SitePage } from './site-sections.js';
 import { TerritorialSummary, territoryHref } from './territorial-summary.js';
 import { Combobox } from './ui/combobox.js';
-import { AdSlot, Alert, Badge, Button, Card, Input, NativeSelect } from './ui/primitives.js';
+import { AdSlot, Alert, Badge, Button, Card, Input, Link, NativeSelect } from './ui/primitives.js';
 
-const { createElement: h, useCallback, useEffect, useRef, useState } = globalThis.React;
 const path = location.pathname;
 const pageTitle = getPageTitle(path);
 const demo = path === '/demo';
@@ -67,8 +70,8 @@ function LocalitySearch({ period, capitalCode }) {
       h('label', { htmlFor: 'city' }, t("Search by street, neighborhood, or city")),
       h('div', { className: 'input-row' },
         h('div', { className: 'city-search-field' },
-          h('span', { className: 'city-search-waves', 'aria-hidden': true }),
-          h(Input, { id: 'city', type: 'search', value: term, placeholder: t('E.g. Avenida das Nações Unidas, Pinheiros, São Paulo'), maxLength: 100,
+          h(Icon, { name: 'water', className: 'city-search-waves' }),
+          h(Input, { id: 'city', name: 'city', labelText: t('Search by street, neighborhood, or city'), type: 'search', value: term, placeholder: t('E.g. Avenida das Nações Unidas, Pinheiros, São Paulo'), maxLength: 100,
             'aria-invalid': result?.invalid || undefined,
             'aria-describedby': result?.message ? 'city-search-message' : undefined,
             onChange: event => { setTerm(event.target.value); if (result?.invalid) setResult(null); } }),
@@ -84,12 +87,12 @@ function LocalitySearch({ period, capitalCode }) {
             const params = periodQuery(period);
             if (place.location_label) params.set('place', place.location_label);
             return h('li', { key: `${place.id}:${place.location_label ?? ''}` },
-              h('a', { href: `/municipios/${place.id}?${params}` },
+              h(Link, { href: `/municipios/${place.id}?${params}` },
                 [place.location_label, localityTitle(place), place.country_code].filter(Boolean).join(' · ')),
             );
           }))
       : h('p', { className: 'search-message search-empty', role: 'status' },
-          h('span', { className: 'search-empty-icon', 'aria-hidden': true }),
+          h(Icon, { name: 'info-circle', className: 'search-empty-icon' }),
           t("No registered data matches your search."))),
   );
 }
@@ -102,16 +105,17 @@ function PeriodFields({ suffix, period, range = false }) {
       h('label', { id: `year${suffix}-label`, htmlFor: `year${suffix}` },
         t(suffix ? 'End year' : range ? 'Start year' : 'Year')),
       h(Combobox, {
-        id: `year${suffix}`, name: `year${suffix}`, inputMode: 'numeric', pattern: '[1-9][0-9]{0,3}',
-        maxLength: 4, required: true, defaultValue: String(year), options: yearOptions(year),
+        id: 'year' + suffix, name: 'year' + suffix,
+        defaultValue: String(year), options: yearOptions(year),
         'aria-labelledby': `year${suffix}-label`,
       }),
     ),
     h('div', { className: 'period-field period-month' },
       h('label', { htmlFor: `month${suffix}` }, t(suffix ? 'End month' : range ? 'Start month' : 'Month')),
-      h(NativeSelect, { id: `month${suffix}`, name: `month${suffix}`, defaultValue: month ?? '' },
-        h('option', { value: '' }, t(suffix ? 'Through December' : range ? 'From January' : 'Whole year')),
-        ...months.map((name, index) => h('option', { value: index + 1, key: name }, name)),
+      h(NativeSelect, { id: 'month' + suffix, name: 'month' + suffix, defaultValue: month ?? '',
+        labelText: t(suffix ? 'End month' : range ? 'Start month' : 'Month') },
+        h(SelectItem, { value: '', text: t(suffix ? 'Through December' : range ? 'From January' : 'Whole year') }),
+        ...months.map((name, index) => h(SelectItem, { value: index + 1, key: name, text: name })),
       ),
     ),
   );
@@ -126,6 +130,11 @@ function PeriodForm({ period, updatePeriod, defaultYear }) {
   function onSubmit(event) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    const years = range ? [values.get('year'), values.get('year-end')] : [values.get('year')];
+    if (!years.every(year => /^[1-9][0-9]{0,3}$/.test(year))) {
+      setError(t('Enter a year from 1 to 9999.'));
+      return;
+    }
     const next = { year: Number(values.get('year')), month: Number(values.get('month')) || null };
     if (range) {
       next.endYear = Number(values.get('year-end'));
@@ -139,7 +148,14 @@ function PeriodForm({ period, updatePeriod, defaultYear }) {
     updatePeriod(next);
   }
 
-  return h('form', { className: 'period-form', onSubmit, 'aria-label': t("Filter occurrences by period") },
+  return h('form', {
+    className: 'period-form', onSubmit, 'aria-label': t("Filter occurrences by period"),
+    onKeyDown: event => {
+      if (event.key === 'Enter' && event.target.matches('[role="combobox"][aria-expanded="true"]')) {
+        event.preventDefault();
+      }
+    },
+  },
     h(PeriodFields, { suffix: '', period, range }),
     range && h(PeriodFields, { suffix: '-end', period, range }),
     h('div', { className: 'period-actions' },
@@ -166,28 +182,26 @@ function formatPeriod({ year, month, endYear, endMonth }) {
 }
 
 function OccurrenceList({ items, selected, onSelect }) {
-  return h('ul', { className: 'occurrences' }, ...items.map(item => {
+  return h(Accordion, { className: 'occurrences', size: 'sm', align: 'end' }, ...items.map(item => {
     const title = item.location_label || typeLabels[item.event_type] || item.event_type;
-    return h('li', { key: item.id, className: selected === item.id ? 'occurrence active' : 'occurrence' },
-      h('details', { open: selected === item.id },
-        h('summary', { onClick: event => {
-          event.preventDefault();
-          onSelect(selected === item.id ? null : item.id);
-        } },
-          h('span', { className: 'occurrence-title' }, title),
-          h('span', { className: 'occurrence-date' }, occurrenceDate(item)),
-        ),
+    return h(AccordionItem, {
+      key: item.id, className: selected === item.id ? 'occurrence active' : 'occurrence',
+      open: selected === item.id,
+      onHeadingClick: () => onSelect(selected === item.id ? null : item.id),
+      title: h('span', null,
+        h('span', { className: 'occurrence-title' }, title),
+        h('span', { className: 'occurrence-date' }, occurrenceDate(item))),
+    },
         h('div', { className: 'evidence' },
           h('p', null, !item.geometry ? t("Location unavailable on the map") :
             item.location_precision === 'approximate' ? t("Approximate location") : t("Recorded location")),
           item.evidence.length ? h('ul', null, ...item.evidence.map((source, index) => {
             const href = safeEvidenceUrl(source.original_url);
             return h('li', { key: index }, href
-              ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, source.source)
+              ? h(Link, { href, target: '_blank', rel: 'noopener noreferrer' }, source.source)
               : source.source);
           })) : h('p', null, t("No evidence links.")),
         ),
-      ),
     );
   }));
 }
@@ -240,6 +254,7 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
   }
 
   const locality = result?.data.locality || (demo ? demoLocality : null);
+  const reportHref = !demo && locality ? '/contribuir?municipio=' + localityId : null;
   useEffect(() => {
     document.title = locality ? t('Flood history in {city} | Onde Alaga', { city: locality.name }) : t('Onde Alaga | Flood history');
   }, [locality]);
@@ -249,14 +264,15 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
       h('div', { className: 'container' },
         h('div', { className: 'page-intro' },
           h('div', { className: 'location-heading' },
-            h('a', { href: `/?${params}`, className: 'back-link city-switch',
+            h(Link, { href: `/?${params}`, className: 'back-link city-switch',
               title: t("Search another city"), 'aria-label': t("Search another city") }, t("← Change city")),
             !demo && locality?.country_code === 'BR' && brazilianState(locality.subdivision_code)
-              && h('a', { href: territoryHref(period, locality.subdivision_code), className: 'back-link' },
+              && h(Link, { href: territoryHref(period, locality.subdivision_code), className: 'back-link' },
                 t('View state totals')),
             h('h1', { className: 'city-title' }, locality ? localityTitle(locality) : t("Municipal history")),
             place && h('p', { className: 'place-filter' }, place, ' · ',
-              h('a', { href: `/municipios/${localityId}?${periodQuery(period)}` }, t("View the whole municipality"))),
+              h(Link, { href: `/municipios/${localityId}?${periodQuery(period)}` }, t("View the whole municipality"))),
+            reportHref && h(Link, { href: reportHref }, t('Report a flood')),
             demo && h('span', { className: 'demo-note', title: t("Demo with fictional data") }, t("Fictional data")),
           ),
           h(PeriodForm, { key: params, period, updatePeriod, defaultYear }),
@@ -290,7 +306,7 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
         ),
         h(OccurrenceMap, {
           items: data?.items, loading: !data && !error, selected: data ? selected : null,
-          onSelect, view, expanded, latestPublishedAt: data?.latest_published_at,
+          onSelect, view, expanded, reportHref, latestPublishedAt: data?.latest_published_at,
           total: data?.total, toggleExpanded: () => setExpanded(!expanded),
         }),
       ),
@@ -340,15 +356,15 @@ function App() {
       h('div', { className: 'home' },
         h('div', { className: 'home-main' },
           h('h1', null, t("Where has it flooded?")),
-          h('p', { className: 'home-summary' }, t("Browse records by municipality and period. Review the evidence and source coverage.")),
+          h('p', { className: 'home-summary' }, t("A public hub for flood information. It brings together public agency data and community reports, with help from artificial intelligence.")),
           h(LocalitySearch, { period }),
-          h('a', { className: 'back-link', href: territoryHref(period) }, t('Browse by state')),
-          h('a', { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
+          h(Link, { className: 'back-link', href: territoryHref(period) }, t('Browse by state')),
+          h(Link, { className: 'back-link', href: '/demo' }, t("Explore the demo map →")),
         ),
         h('nav', { className: 'home-guide', 'aria-label': t('Useful resources') },
-          h('a', { href: '/como-agir', className: 'home-guide-link' }, t('What to do')),
-          h('a', { href: '/noticias', className: 'home-guide-link' }, t('Flood news')),
-          h('a', { href: '/campanhas', className: 'home-guide-link' }, t('Campaigns')),
+          h(Link, { href: '/como-agir', className: 'home-guide-link' }, t('What to do'), h(Icon, { name: 'chevron-right' })),
+          h(Link, { href: '/noticias', className: 'home-guide-link' }, t('Flood news'), h(Icon, { name: 'chevron-right' })),
+          h(Link, { href: '/campanhas', className: 'home-guide-link' }, t('Campaigns'), h(Icon, { name: 'chevron-right' })),
         ),
       ),
     ),
@@ -360,6 +376,6 @@ function App() {
   );
 }
 
-globalThis.ReactDOM.createRoot(document.getElementById('site-header')).render(h(SiteHeader));
-globalThis.ReactDOM.createRoot(document.getElementById('app')).render(h(App));
-globalThis.ReactDOM.createRoot(document.getElementById('site-footer')).render(h(SiteFooter));
+createRoot(document.getElementById('site-header')).render(h(SiteHeader));
+createRoot(document.getElementById('app')).render(h(App));
+createRoot(document.getElementById('site-footer')).render(h(SiteFooter));

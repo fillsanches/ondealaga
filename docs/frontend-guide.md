@@ -14,32 +14,30 @@ texto original de notícias, evidências e nomes de localidades.
 
 ## Componentes e tema
 
-Usar o catálogo do [shadcn/ui](https://ui.shadcn.com/docs/components) como
-padrão dos controles e dos estados da interface. O Leaflet renderiza o
-mapa, os controles de zoom e as camadas geográficas.
+Usar os componentes oficiais do [Carbon Design System](https://www.carbondesignsystem.com/getting-started/developing/carbon-core/react)
+e os ícones de `@carbon/icons-react`. O Leaflet continua responsável pela
+cartografia e pelas camadas geográficas. Os controles visíveis do mapa,
+incluindo zoom e camadas, também usam Carbon.
 
-O build atual distribui módulos JavaScript e CSS sem transformação de JSX.
-`web/src/ui/primitives.js` contém as adaptações locais de `Button`, `Input`,
-`NativeSelect`, `Card`, `Badge` e `Alert`. A composição e os estilos são
-identificados por `data-slot`. `web/src/ui/combobox.js` implementa localmente
-o padrão de combobox editável com lista. Esses módulos são adaptações para
-o build atual. A instalação oficial do shadcn/ui, com suas dependências
-originais e o tema compilado, é a próxima etapa da adoção do catálogo.
-Consulte a [instalação oficial para Vite](https://ui.shadcn.com/docs/installation/vite)
-ao migrar o build. Valide as dependências com `npm ci` e versione o lockfile.
+O build empacota React e os componentes usados com esbuild e compila o
+Sass oficial. O reset global do Carbon fica desativado para preservar a
+diagramação do portal. A IBM Plex Sans é servida pelo próprio site.
+Os tokens `--cds-*` em `web/src/theme.css` ligam Carbon à paleta do
+Onde Alaga. Usar `web/src/styles.css` para a diagramação e os ajustes de
+densidade. Validar alterações com `npm ci`, `npm test` e `npm run build`
+na pasta `web`.
 
-| Necessidade | Componente ou estilo reutilizável |
+| Necessidade | Componente |
 | --- | --- |
-| Ação principal e ação secundária | `Button` com variantes `default` e `outline` |
-| Busca por município | `Input` com rótulo e `Button` dentro de `Card` |
-| Filtrar período | `Combobox` para ano e `NativeSelect` para mês |
-| Cobertura das fontes | `Badge` com texto para total, parcial ou desconhecida |
-| Falha recuperável | `Alert` com ação para tentar novamente |
-| Evidências expansíveis | Elemento `details` em cada item da lista, sincronizado com a seleção do mapa |
+| Controles, navegação e superfícies | `Button`, `Link`, `TextInput` e `Tile` |
+| Filtrar período | `ComboBox` para ano e `Select` para mês |
+| Cobertura das fontes e camadas | `Tag` e `Checkbox` |
+| Falha e carregamento | `InlineNotification` e `InlineLoading` |
+| Evidências e lista de estados | `Accordion` e `AccordionItem` |
 
-Definir cores, raios e espaçamento em `web/src/styles.css`. Aplicar as
-variantes nos componentes reutilizáveis. Preservar rótulos, foco visível,
-navegação por teclado e mensagens de carregamento, erro e lista vazia.
+Os adaptadores em `web/src/ui` aplicam a variante e o idioma do portal.
+Preservar rótulos, foco visível, navegação por teclado e mensagens de
+carregamento, erro e lista vazia ao trocar um componente.
 
 ## Filtros e layout
 
@@ -79,7 +77,7 @@ navegação por teclado e mensagens de carregamento, erro e lista vazia.
   rota própria, declarada em `web/nginx.conf`, e a página é composta em
   `web/src/site-sections.js`. Ao acrescentar páginas, atualizar o cabeçalho,
   a lista de rotas do servidor e o teste de acesso direto. As páginas de
-  entrada e cadastro ainda dependem de uma entrega de autenticação.
+  entrada e cadastro usam o [login com Google](authentication.md).
 - A página `/noticias` usa a edição nacional, com título sobre a foto de
   destaque e blocos cronológicos alternados de quatro e três matérias.
   Os links para matérias e campanhas abrem em nova aba. O endpoint com `all_regions=true`

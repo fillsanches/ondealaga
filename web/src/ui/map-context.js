@@ -1,7 +1,8 @@
+import React, { createElement as h, useLayoutEffect, useRef, useState } from 'react';
+import { Button, Input, Link } from './primitives.js';
 import { t } from '../i18n.js';
 import { countryName, mapProposalLink } from '../map-geography.js';
 
-const { createElement: h, useLayoutEffect, useRef, useState } = globalThis.React;
 
 export function MapContext({ context, center, dismiss }) {
   const panel = useRef(null);
@@ -53,17 +54,17 @@ export function MapContext({ context, center, dismiss }) {
   },
   country === 'BR'
     ? h(React.Fragment, null,
-      h('button', { type: 'button', onClick: () => center(point) }, t("Center here")),
-      h('button', { type: 'button', onClick: copyCoordinates }, t("Copy coordinates")),
-      h('button', { type: 'button', onClick: () =>
+      h(Button, { kind: 'ghost', type: 'button', onClick: () => center(point) }, t("Center here")),
+      h(Button, { kind: 'ghost', type: 'button', onClick: copyCoordinates }, t("Copy coordinates")),
+      h(Button, { kind: 'ghost', type: 'button', onClick: () =>
         setNotice(t("Submitting annotations is in development.")) }, t("Add annotation")),
       h('span', { role: 'status' }, notice),
-      manualCopy && h('input', { ref: copyField, readOnly: true, value: coordinates,
+      manualCopy && h(Input, { labelText: t('Point coordinates'), ref: copyField, readOnly: true, value: coordinates,
         'aria-label': t("Point coordinates") }),
     )
     : h(React.Fragment, null,
-      h('a', { href: '/sobre' }, t("About")),
-      h('a', { href: mapProposalLink(country) }, name ? t('A map for {name}?', { name }) : t('A map for this region?')),
+      h(Link, { href: '/sobre' }, t("About")),
+      h(Link, { href: mapProposalLink(country) }, name ? t('A map for {name}?', { name }) : t('A map for this region?')),
     ),
   );
 }

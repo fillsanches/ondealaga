@@ -78,6 +78,8 @@ def get_proposal(connection: Connection, proposal_id: int) -> RowMapping | None:
                 SELECT p.id, p.locality_id, l.name AS locality, l.subdivision_code,
                        l.country_code, p.event_type, p.occurred_year, p.occurred_month,
                        p.occurred_day, p.location_label, p.submitted_at, p.status,
+                       imported.evidence_text AS import_evidence,
+                       community.description AS community_description, community.scope AS community_scope,
                        COALESCE((
                            SELECT json_agg(
                                json_build_object('source_id', s.id, 'source', s.name,
@@ -96,6 +98,8 @@ def get_proposal(connection: Connection, proposal_id: int) -> RowMapping | None:
                 FROM occurrence_proposals p
                 JOIN localities l ON l.id = p.locality_id
                 LEFT JOIN editorial_decisions d ON d.proposal_id = p.id
+                LEFT JOIN imported_occurrence_proposals imported ON imported.proposal_id = p.id
+                LEFT JOIN community_reports community ON community.proposal_id = p.id
                 WHERE p.id = :id
                 """
             ),

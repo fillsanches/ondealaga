@@ -25,14 +25,16 @@ jobs:
 
       - name: Verify routing between the frontend and API
         run: |
-          for path in / /demo /municipios/1 /pesquisar /como-agir /telefones-uteis /noticias /noticias/example /campanhas /sobre /entrar /cadastrar; do
+          for path in / /demo /municipios/1 /pesquisar /como-agir /telefones-uteis /noticias /noticias/example /campanhas /sobre /entrar /cadastrar /editorial /contribuir; do
             curl -fsS "http://localhost:8000${path}" | grep -F '<main id="app"'
           done
-          curl -fsS http://localhost:8000/assets/map.js > /dev/null
-          curl -fsS http://localhost:8000/assets/state-map.js > /dev/null
+          curl -fsS http://localhost:8000/assets/app.js > /dev/null
+          curl -fsS http://localhost:8000/assets/carbon.css > /dev/null
           curl -fsS 'http://localhost:8000/api/occurrence-summary?country=BR&year=2026' > /dev/null
           curl -fsS 'http://localhost:8000/api/localities?name=Sao+Paulo&country=BR' > /dev/null
           curl -fsS http://localhost:8000/api/news > /dev/null
+          curl -fsS http://localhost:8000/api/auth/session | grep -F '"authenticated":false'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/api/editorial/proposals)" = 401
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/api/localities?name=a)" = 422
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/pagina-inexistente)" = 404
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8001/demo)" = 404

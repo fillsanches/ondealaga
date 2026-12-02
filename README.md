@@ -29,6 +29,12 @@ O banco usa um volume persistente e fica na rede interna do Compose. A
 imagem do PostGIS é `linux/amd64`. Em máquinas ARM, o Docker precisa de
 suporte à emulação dessa arquitetura.
 
+### Login com Google
+
+Para habilitar `/entrar` e `/cadastrar`, siga o
+[guia de autenticação](docs/authentication.md). O site e o mapa continuam
+disponíveis sem login.
+
 ### Países habilitados na busca
 
 A configuração inicial busca no Brasil. Para habilitar vários países,
@@ -70,6 +76,66 @@ com atribuição no mapa. O endereço do provedor está na configuração
 `map-tiles` de `web/index.html`. Avalie a capacidade e os termos do provedor
 antes de operar o mapa em escala nacional. Consulte a
 [decisão de arquitetura](docs/adr/0005-deploy-web-and-api-separately.md).
+
+## Importar municípios e ocorrências por região
+
+Suba a aplicação com `docker compose up -d --build --wait`. No PowerShell,
+importe primeiro o catálogo oficial do Sudeste:
+
+```powershell
+docker compose exec api uv run --locked --no-dev python -m app.import_regional_data ibge --region sudeste
+```
+
+Em [localhost:8000/pesquisar](http://localhost:8000/pesquisar), procure
+Maricá, São Paulo ou Belo Horizonte e abra o resultado. O catálogo já pode
+ser consultado, mesmo antes de publicar ocorrências. Repetir o comando
+atualiza nome e UF pelo código IBGE, preservando o município e seu ID.
+
+Acompanhe as cargas pelo histórico da [fila editorial](docs/editorial-review.md)
+ou pelo subcomando `runs` do importador.
+
+Use o CSV do Atlas Digital de Desastres para carregar ocorrências
+municipais. Comece por Maricá (`3302700`):
+
+```powershell
+docker compose exec api uv run --locked --no-dev python -m app.import_regional_data atlas --region sudeste --municipality 3302700 --dry-run
+docker compose exec api uv run --locked --no-dev python -m app.import_regional_data atlas --region sudeste --municipality 3302700
+```
+
+Sem `--municipality`, o comando seleciona a região inteira. O catálogo
+aceita também `norte`, `nordeste`, `sul` e `centro-oeste`. Use o histórico
+oficial e o volume de dados por município para planejar as próximas ondas
+de importação. O total de registros depende de cobertura e notificações e
+não mede sozinho a chance de alagamento.
+
+O Atlas fornece alagamentos, inundações e enxurradas. Cada proposta guarda
+a data do evento e o protocolo S2iD no detalhe editorial. Registros
+municipais sem ponto conhecido aparecem na lista da cidade após a
+aprovação. A importação não presume cobertura ou local exato.
+
+O extrator Gemini é opcional. Ele recebe o texto UTF-8 de uma publicação
+pública e sua URL, resolve o município pelo IBGE e exige um trecho literal
+como evidência. A chave fica na variável `GEMINI_API_KEY` do PowerShell,
+e o modelo pode ser trocado por `--model`. O padrão é
+`gemini-3.1-flash-lite`. Substitua a URL e o nome da fonte abaixo pelos
+dados da publicação:
+
+```powershell
+docker compose cp ./relato.txt api:/tmp/relato.txt
+docker compose exec -e GEMINI_API_KEY api uv run --locked --no-dev python -m app.import_regional_data gemini --region sudeste --municipality 3302700 --file /tmp/relato.txt --source "Nome da fonte" --url "https://exemplo.org/publicacao" --dry-run
+```
+
+O modo `--dry-run` consulta a fonte e pode consumir a API Gemini. Se o
+resultado for adequado, repita sem essa opção. Em caso de indisponibilidade
+da API do IBGE ou do download oficial do Atlas, os comandos `ibge` e
+`atlas` aceitam `--file` com o JSON ou CSV salvo, após copiá-lo para o
+contêiner. Examine as propostas com `app.inspect_proposals` e use
+`app.review_proposal` para aprovar cada publicação. Veja os exemplos
+de revisão deste README.
+
+Fontes: [API de Localidades do IBGE](https://servicodados.ibge.gov.br/api/docs/localidades)
+e [Atlas Digital de Desastres](https://atlasdigital.mdr.gov.br/paginas/downloads.xhtml).
+
 
 ## Consultar ocorrências publicadas
 

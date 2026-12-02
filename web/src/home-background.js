@@ -1,6 +1,7 @@
+import React, { createElement as h, useEffect, useState } from 'react';
+import { Link } from './ui/primitives.js';
 import { t } from './i18n.js';
 
-const { createElement: h, useEffect, useState } = globalThis.React;
 
 const photos = [
   ...['281514', '6420227', '311624', '27989044'].map(id => ({
@@ -76,7 +77,7 @@ export function HomeBackground() {
   if (!photo) return null;
   return h(React.Fragment, null,
     h('img', { src: photo.url, alt: '', className: 'home-photo' }),
-    h('a', { href: photo.source, className: 'photo-credit', target: '_blank', rel: 'noopener noreferrer' },
+    h(Link, { href: photo.source, className: 'photo-credit', target: '_blank', rel: 'noopener noreferrer' },
       t('Image via {credit}', { credit: photo.credit })),
   );
 }

@@ -1,12 +1,16 @@
+import React, { createElement as h, useEffect, useId, useRef, useState } from 'react';
+import { AccountPage, useAccount } from './account.js';
+import { CommunityReportPage } from './community-report.js';
+import { EditorialPage } from './editorial.js';
+import { Icon } from './ui/icons.js';
 import { changeLocale, locale, t } from './i18n.js';
 import { countryName } from './map-geography.js';
 import { fallbackNewsImage, newsEdition, newsEditionGroups, visibleNews } from './news.js';
 import { usePreference } from './preferences.js';
 import { campaignFeed, emergencyNumbers, floodGuidance } from './public-guidance.js';
 import { safeEvidenceUrl } from './query.js';
-import { AdSlot, Button } from './ui/primitives.js';
+import { AdSlot, Button, Link } from './ui/primitives.js';
 
-const { createElement: h, useEffect, useId, useRef, useState } = globalThis.React;
 const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
 const navigation = [
   [t("Search the map"), '/pesquisar'], [t("What to do"), '/como-agir'],
@@ -28,6 +32,8 @@ const currentPage = href => {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
+  const session = useAccount();
+  const links = session?.authenticated ? [[t('My account'), '/entrar']] : accountLinks;
   return h('header', { className: 'topbar', onKeyDown: event => {
     if (event.key === 'Escape' && open) {
       setOpen(false);
@@ -35,7 +41,7 @@ export function SiteHeader() {
     }
   } },
     h('div', { className: 'topbar-inner' },
-      h('a', { className: 'wordmark', href: '/' },
+      h(Link, { className: 'wordmark', href: '/' },
         h('img', { src: '/assets/onde-alaga-logo.png', alt: 'onde alaga?', width: 297, height: 54 }),
       ),
       h('div', { className: 'menu-toggle', ref: toggle },
@@ -43,19 +49,19 @@ export function SiteHeader() {
           open ? t("Close menu") : 'Menu'),
       ),
       h('nav', { id: 'main-navigation', className: 'site-navigation', 'data-open': open, 'aria-label': t("Main navigation") },
-        ...navigation.map(([label, href]) => h('a', {
+        ...navigation.map(([label, href]) => h(Link, {
           key: href, href, 'aria-current': currentPage(href), onClick: () => setOpen(false),
         }, label)),
       ),
       h('nav', { className: 'account-links', 'aria-label': t("Account") },
         h('div', { className: 'site-language', role: 'group', 'aria-label': t('Language') },
-          h('span', { className: 'site-language-globe', 'aria-hidden': true }),
-          ...languages.map(({ code, flag, label }) => h('button', {
+          h(Icon, { name: 'globe2', className: 'site-language-globe' }),
+          ...languages.map(({ code, flag, label }) => h(Button, {
             key: code, type: 'button', lang: code, title: label, 'aria-label': label,
             'aria-pressed': locale === code, onClick: () => { if (locale !== code) changeLocale(code); },
           }, h('img', { src: `/assets/vendor/flags/${flag}.svg`, alt: '', width: 20, height: 15 }))),
         ),
-        ...accountLinks.map(([label, href]) => h('a', {
+        ...links.map(([label, href]) => h(Link, {
           key: href, href, 'aria-current': currentPage(href),
         }, label)),
       ),
@@ -64,12 +70,12 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const link = (label, href) => h('li', { key: href }, h('a', { href }, t(label)));
+  const link = (label, href) => h('li', { key: href }, h(Link, { href }, t(label)));
   return h('footer', { className: 'site-footer' },
     h('div', { className: 'container' },
       h('div', { className: 'footer-grid' },
         h('div', null,
-          h('a', { className: 'footer-name', href: '/' }, 'Onde Alaga'),
+          h(Link, { className: 'footer-name', href: '/' }, 'Onde Alaga'),
           h('p', { className: 'footer-summary' }, t('Public map of flood records in Brazil.')),
         ),
         h('nav', { 'aria-labelledby': 'footer-resources' },
@@ -155,22 +161,21 @@ export function NewsStrip({ locality }) {
 
 function NewsArrow({ icon, className = 'news-arrow', ...props }) {
   return h(Button, { variant: 'outline', className, ...props },
-    h('span', { className: 'news-arrow-icon', 'aria-hidden': true,
-      style: { '--news-arrow-icon': `url('/assets/vendor/icons/chevron-${icon}.svg')` } }),
+    h(Icon, { name: 'chevron-' + icon, className: 'news-arrow-icon' }),
   );
 }
 
 function SectionTitle({ icon, id, children }) {
   return h('h1', { id, className: 'city-title section-title' },
-    icon && h('span', { className: 'section-title-mark', 'aria-hidden': true,
-      style: { '--section-icon': `url('/assets/vendor/icons/${icon}.svg')` } }),
+    icon && h('span', { className: 'section-title-mark', 'aria-hidden': true },
+      h(Icon, { name: 'water' }), h(Icon, { name: icon })),
     children);
 }
 
 function NewTabLink({ children, iconInTitle = false, ...props }) {
-  return h('a', { ...props, target: '_blank', rel: 'noopener noreferrer' },
+  return h(Link, { ...props, target: '_blank', rel: 'noopener noreferrer' },
     children, !iconInTitle && h(React.Fragment, null, ' ',
-      h('span', { className: 'external-link-icon', 'aria-hidden': true })),
+      h(Icon, { name: 'box-arrow-up-right', className: 'external-link-icon' })),
     h('span', { className: 'new-tab-label' }, t(' (opens in a new tab)')));
 }
 
@@ -219,7 +224,7 @@ function NewsArticle({ slug }) {
   }, [slug]);
 
   return h('article', { className: 'container site-page news-article' },
-    h('a', { className: 'back-link', href: '/noticias' }, t("← News")),
+    h(Link, { className: 'back-link', href: '/noticias' }, t("← News")),
     error && h('p', { role: 'alert' }, error),
     !error && !article && h('p', { role: 'status' }, t("Loading news article.")),
     article && h(React.Fragment, null,
@@ -285,8 +290,8 @@ function GuidancePage() {
     ...floodGuidance.map(({ title, items }) => h('section', { className: 'guidance-block', key: title },
       h('h2', null, t(title)), h('ul', null, ...items.map(item => h('li', { key: item }, t(item)))))),
     h('p', null,
-      h('a', { href: 'https://www.defesacivil.pr.gov.br/Pagina/Alagamento' }, t('Civil Defense guidance')),
-      ' · ', h('a', { href: 'https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/chuvas_intensas.pdf' },
+      h(Link, { href: 'https://www.defesacivil.pr.gov.br/Pagina/Alagamento' }, t('Civil Defense guidance')),
+      ' · ', h(Link, { href: 'https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/chuvas_intensas.pdf' },
         t('National Civil Defense guide'))));
 }
 
@@ -296,12 +301,12 @@ function UsefulNumbers() {
       h('li', { key: number },
         h('h2', null, t(service)),
         h('p', null, t(details)),
-        h('a', { className: 'emergency-call', href: `tel:${number}`,
+        h(Link, { className: 'emergency-call', href: `tel:${number}`,
           'aria-label': t('Call {service} at {number}', { service: t(service), number }) },
-        h('span', { className: 'phone-icon', 'aria-hidden': true }), h('strong', null, number))))),
+        h(Icon, { name: 'telephone-fill', className: 'phone-icon' }), h('strong', null, number))))),
     h('h2', null, t('Keep a paper copy')),
     h('p', null, t('Write down numbers for family, trusted neighbors and someone who can offer shelter. Keep the list where you can find it if your phone is unavailable.')),
-    h('a', { href: 'https://www.gov.br/mcom/pt-br/noticias/2026/setembro/emergencia-voce-sabe-para-quem-ligar-quando-precisa-de-ajuda/' },
+    h(Link, { href: 'https://www.gov.br/mcom/pt-br/noticias/2026/setembro/emergencia-voce-sabe-para-quem-ligar-quando-precisa-de-ajuda/' },
       t('Official emergency numbers')));
 }
 
@@ -341,13 +346,15 @@ const informationalPages = {
       h('p', null, t('The map brings together historical records and links to their evidence. Open an occurrence to check the original source, such as a public-agency report or a news article. Coverage indicates how much of the selected period is documented. A period with no records does not mean there is no flood risk.')),
       h('section', { 'aria-labelledby': 'map-credits' },
         h('h2', { id: 'map-credits' }, t("Map credits")),
-        h('p', null, t("Cartography © "), h('a', { href: 'https://www.openstreetmap.org/copyright' },
-          t("OpenStreetMap contributors")), t(". Displayed with "), h('a', { href: 'https://leafletjs.com/' }, 'Leaflet'), '.'),
+        h('p', null, t("Cartography © "), h(Link, { href: 'https://www.openstreetmap.org/copyright' },
+          t("OpenStreetMap contributors")), t(". Displayed with "), h(Link, { href: 'https://leafletjs.com/' }, 'Leaflet'), '.'),
       ),
     ),
   },
-  '/entrar': { title: t("Sign in"), content: () => h('p', null, t("Account sign-in is not yet available.")) },
-  '/cadastrar': { title: t("Sign up"), content: () => h('p', null, t("Account registration is not yet available.")) },
+  '/contribuir': { title: t('Report a flood'), content: () => h(CommunityReportPage) },
+  '/editorial': { title: t('Editorial review'), content: () => h(EditorialPage) },
+  '/entrar': { title: t("Sign in"), content: () => h(AccountPage) },
+  '/cadastrar': { title: t("Sign up"), content: () => h(AccountPage, { registering: true }) },
 };
 
 export function getPageTitle(path) {

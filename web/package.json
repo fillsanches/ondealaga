@@ -8,11 +8,18 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@carbon/icons-react": "11.92.0",
+    "@carbon/react": "1.121.0",
+    "@carbon/styles": "1.120.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
     "@rapideditor/country-coder": "5.6.1",
-    "bootstrap-icons": "1.13.1",
     "flag-icons": "7.5.0",
     "leaflet": "1.9.4",
     "react": "18.3.1",
     "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sass": "1.108.2"
   }
 }
