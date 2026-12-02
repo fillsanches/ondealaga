@@ -167,6 +167,10 @@ processadas, candidatos, falhas por fonte e consumo estimado de IA quando
 disponível. Permitir reprocessar uma etapa com o bruto ainda disponível e
 interromper o trabalho pendente, preservando os resultados já concluídos.
 
+A fila privada em `/editorial` permite examinar evidências e registrar
+uma aprovação ou rejeição individual com justificativa. O acesso é
+concedido a uma conta e validado pelo servidor a cada requisição.
+
 Na revisão, mostrar a proposta ao lado da evidência. O revisor autorizado
 pode corrigir, rejeitar, vincular a uma ocorrência existente ou aprovar
 individualmente ou em lote. A aprovação em lote mostra o conjunto selecionado,

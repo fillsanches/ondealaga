@@ -1,5 +1,6 @@
 import React, { createElement as h, useEffect, useId, useRef, useState } from 'react';
 import { AccountPage, useAccount } from './account.js';
+import { EditorialPage } from './editorial.js';
 import { Icon } from './ui/icons.js';
 import { changeLocale, locale, t } from './i18n.js';
 import { countryName } from './map-geography.js';
@@ -349,6 +350,7 @@ const informationalPages = {
       ),
     ),
   },
+  '/editorial': { title: t('Editorial review'), content: () => h(EditorialPage) },
   '/entrar': { title: t("Sign in"), content: () => h(AccountPage) },
   '/cadastrar': { title: t("Sign up"), content: () => h(AccountPage, { registering: true }) },
 };

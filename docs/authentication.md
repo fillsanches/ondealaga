@@ -53,6 +53,5 @@ implantação. O frontend e a API podem ter implantações independentes,
 com `/api/` encaminhado na mesma origem pública. Configure o proxy e a
 API para evitar logs de acesso com a query string do callback OAuth.
 
-O login estabelece a identidade da conta para as próximas entregas.
-Permissões de administrador e sincronização de preferências têm
-implementações próprias no backlog.
+O login identifica a conta no [fluxo de revisão editorial](editorial-review.md).
+A sincronização de preferências está no backlog.

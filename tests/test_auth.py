@@ -11,10 +11,11 @@ from sqlalchemy import text
 
 from app import auth
 from app.infrastructure.accounts import (
+    SessionAccount,
     account_engine,
     create_session,
+    find_session_account,
     revoke_session,
-    session_exists,
 )
 
 ORIGIN = "https://ondealaga.example"
@@ -105,7 +106,11 @@ def test_session_cookie_and_origin_checked_logout(
         return "session-token"
 
     monkeypatch.setattr(auth, "create_session", create)
-    monkeypatch.setattr(auth, "session_exists", lambda token: token == "session-token")
+    monkeypatch.setattr(
+        auth,
+        "find_session_account",
+        lambda token: SessionAccount(1, False) if token == "session-token" else None,
+    )
     revoked = []
     monkeypatch.setattr(auth, "revoke_session", revoked.append)
     with TestClient(auth_app, base_url=ORIGIN) as client:
@@ -146,14 +151,14 @@ def test_database_reuses_account_and_revokes_or_expires_sessions() -> None:
     subject = str(uuid4())
     try:
         first = create_session(subject, None, 60)
-        assert session_exists(first)
+        assert find_session_account(first)
         second = create_session(subject, first, 60)
         assert first != second
-        assert not session_exists(first)
-        assert session_exists(second)
+        assert not find_session_account(first)
+        assert find_session_account(second)
         revoke_session(second)
-        assert not session_exists(second)
-        assert not session_exists(create_session(subject, None, -1))
+        assert not find_session_account(second)
+        assert not find_session_account(create_session(subject, None, -1))
     finally:
         with account_engine().begin() as connection:
             connection.execute(
