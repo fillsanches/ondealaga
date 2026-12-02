@@ -1,8 +1,8 @@
+import { useEffect, useState } from 'react';
 const prefix = 'ondealaga:preferences:v1:';
 
 export function usePreference(name, fallback) {
-  const { useEffect, useState } = globalThis.React;
-  const key = prefix + name;
+    const key = prefix + name;
 
   function read(value) {
     if (value === 'true') return true;

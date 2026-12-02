@@ -1,17 +1,23 @@
+import { createElement as h, useEffect, useRef, useState } from 'react';
+import { Button, Input, Link } from './primitives.js';
+import { Icon } from './icons.js';
 import { t } from '../i18n.js';
 import { countryAt } from '../map-geography.js';
 import { mapLink } from '../map-view.js';
 import { usePreference } from '../preferences.js';
 
-const { createElement: h, useEffect, useRef, useState } = globalThis.React;
 
 export function MapAction({ icon, label, ...props }) {
-  return h('button', {
+  return h(Button, {
     type: 'button', className: 'map-action', title: label, 'aria-label': label, ...props,
-  }, h('span', {
-    className: 'map-action-icon', 'aria-hidden': true,
-    style: { '--map-icon': `url('/assets/vendor/icons/${icon}.svg')` },
-  }));
+  }, h(Icon, { name: icon, className: 'map-action-icon' }));
+}
+
+export function MapZoom({ map }) {
+  return h('div', { className: 'map-zoom', role: 'group', 'aria-label': t('Zoom controls') },
+    h(MapAction, { icon: 'plus', label: t('Zoom in'), onClick: () => map.current?.zoomIn() }),
+    h(MapAction, { icon: 'dash-lg', label: t('Zoom out'), onClick: () => map.current?.zoomOut() }),
+  );
 }
 
 export function MapActions({ getView }) {
@@ -84,8 +90,8 @@ export function MapActions({ getView }) {
     ),
     h('div', { className: 'map-action-feedback', hidden: !notice },
       h('span', { role: 'status' }, notice?.text),
-      notice?.login && h('a', { href: '/entrar' }, t("Sign in")),
-      notice?.url && h('input', {
+      notice?.login && h(Link, { href: '/entrar' }, t("Sign in")),
+      notice?.url && h(Input, { labelText: t('Map link'),
         ref: manualLink, readOnly: true, value: notice.url, 'aria-label': t("Map link"),
       }),
     ),

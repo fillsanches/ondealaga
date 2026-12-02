@@ -1,5 +1,5 @@
 :root {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   color: var(--ink);
   background: var(--canvas-background);
   font-synthesis: none;
@@ -32,4 +32,30 @@
   --radius: 8px;
   --control-height: 40px;
   --text-ui: .875rem;
+
+  --cds-background: var(--background);
+  --cds-layer-01: var(--surface);
+  --cds-layer-hover-01: var(--primary-soft);
+  --cds-layer-selected-01: var(--secondary-soft);
+  --cds-field-01: var(--surface);
+  --cds-field-hover-01: var(--primary-soft);
+  --cds-border-subtle-00: var(--border);
+  --cds-border-subtle-01: var(--border);
+  --cds-border-strong-01: #a9bcb4;
+  --cds-text-primary: var(--ink);
+  --cds-text-secondary: var(--muted);
+  --cds-text-placeholder: var(--muted);
+  --cds-text-error: var(--danger);
+  --cds-icon-primary: var(--ink);
+  --cds-link-primary: var(--accent);
+  --cds-link-primary-hover: var(--deep-green);
+  --cds-focus: var(--focus);
+  --cds-interactive: var(--primary);
+  --cds-support-error: var(--danger);
+  --cds-button-primary: var(--primary);
+  --cds-button-primary-hover: var(--deep-green);
+  --cds-button-primary-active: var(--deep-green);
+  --cds-button-tertiary: var(--primary);
+  --cds-button-tertiary-hover: var(--deep-green);
+  --cds-button-tertiary-active: var(--deep-green);
 }

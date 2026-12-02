@@ -306,6 +306,22 @@ cidade antes de iniciar esta sprint.
 - Animar lentamente as letras de «Onde já alagou?» na home, como se
   flutuassem sobre a água. Preservar a legibilidade, oferecer pausa para
   movimento contínuo e usar a versão estática com `prefers-reduced-motion`.
+- Adicionar ao banner da home um radar giratório inspirado em
+  [Blue Radar, de Elizabeth Mirror](https://lottiefiles.com/free-animation/blue-radar-iCaDqn11ef).
+  Revelar cada exemplo ao passar o mouse, focar pelo teclado ou tocar em
+  um ponto. Usar o rótulo «Exemplos de fontes e contribuições» para indicar
+  que os pontos são demonstrativos. Permitir pausar e oferecer versão
+  estática com `prefers-reduced-motion`. Se for reutilizar a animação,
+  registrar o crédito e as condições da licença junto ao arquivo.
+
+  Os pontos comunitários ilustram três relatos fictícios.
+
+  - xa587 — «Alagou aqui em Salvador».
+  - tp333 — «Alagou aqui em São Paulo».
+  - yz100 — «Alagou aqui no Rio».
+
+  Os pontos institucionais mostram dados coletados da Defesa Civil,
+  dados coletados da prefeitura e dados coletados de uma API.
 
 ## Sprint futura Interessante
 

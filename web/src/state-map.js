@@ -1,8 +1,10 @@
+import { createElement as h, useEffect, useRef, useState } from 'react';
+import { MapZoom } from './ui/map-actions.js';
+import { Link } from './ui/primitives.js';
 import { locale, t } from './i18n.js';
 import { southAmericanContext } from './map-geography.js';
 
 const meshUrl = 'https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?intrarregiao=UF&qualidade=minima&formato=application%2Fvnd.geo%2Bjson';
-const { createElement: h, useEffect, useRef, useState } = globalThis.React;
 const countFormat = new Intl.NumberFormat(locale);
 const brazilBounds = [[-34, -74], [6, -28]];
 const initialZoomIncrease = Math.log2(1.1);
@@ -10,6 +12,7 @@ const initialZoomIncrease = Math.log2(1.1);
 export function StateMap({ groups, boundaries, overviewLabel }) {
   const container = useRef(null);
   const layer = useRef(null);
+  const mapRef = useRef(null);
   const [shapes, setShapes] = useState(null);
   const [meshFailed, setMeshFailed] = useState(false);
 
@@ -21,8 +24,9 @@ export function StateMap({ groups, boundaries, overviewLabel }) {
     }
     const controller = new AbortController();
     const map = leaflet.map(container.current, {
-      attributionControl: false, scrollWheelZoom: false, zoomSnap: 0.01,
+      attributionControl: false, scrollWheelZoom: false, zoomControl: false, zoomSnap: 0.01,
     });
+    mapRef.current = map;
     map.fitBounds(brazilBounds, { padding: [14, 14] });
     map.setZoom(map.getZoom() + initialZoomIncrease, { animate: false });
     leaflet.geoJSON(southAmericanContext(), {
@@ -52,6 +56,7 @@ export function StateMap({ groups, boundaries, overviewLabel }) {
       controller.abort();
       observer.disconnect();
       map.remove();
+      mapRef.current = null;
       layer.current = null;
     };
   }, []);
@@ -86,10 +91,11 @@ export function StateMap({ groups, boundaries, overviewLabel }) {
 
   return h('div', { className: 'state-map' },
     h('div', { ref: container, className: 'state-map-canvas', role: 'region', 'aria-label': overviewLabel }),
+    globalThis.L && h(MapZoom, { map: mapRef }),
     !shapes && h('p', { className: 'state-map-note', role: 'status' }, meshFailed
       ? t('Map boundaries unavailable. Use the list below.')
       : t('Loading state boundaries…')),
-    shapes && h('a', { className: 'state-map-credit', href: 'https://servicodados.ibge.gov.br/api/docs/malhas?versao=3' },
+    shapes && h(Link, { className: 'state-map-credit', href: 'https://servicodados.ibge.gov.br/api/docs/malhas?versao=3' },
       t('State boundaries: IBGE')),
   );
 }

@@ -1,28 +1,42 @@
+import { Children, createElement as h, forwardRef, isValidElement } from 'react';
+import {
+  Button as CarbonButton, InlineNotification, Link as CarbonLink, Select, Tag, TextInput, Tile,
+} from '@carbon/react';
 import { t } from '../i18n.js';
-const { createElement: h, forwardRef } = globalThis.React;
 
-export function Button({ variant = 'default', type = 'button', ...props }) {
-  return h('button', { ...props, type, 'data-slot': 'button', 'data-variant': variant });
+export function Button({ variant = 'default', size = 'md', ...props }) {
+  return h(CarbonButton, { kind: variant === 'outline' ? 'tertiary' : 'primary', size, ...props });
 }
 
-export const Input = forwardRef((props, ref) => h('input', { ...props, ref, 'data-slot': 'input' }));
-
-export function NativeSelect(props) {
-  return h('select', { ...props, 'data-slot': 'native-select' });
+export function Link({ children, ...props }) {
+  return h(CarbonLink, props, children);
 }
 
-export function Card({ as = 'div', ...props }) {
-  return h(as, { ...props, 'data-slot': 'card' });
+export const Input = forwardRef(function Input({ labelText, ...props }, ref) {
+  return h(TextInput, { size: 'md', hideLabel: true, labelText, ...props, ref });
+});
+
+export function NativeSelect({ labelText, children, ...props }) {
+  return h(Select, { size: 'sm', hideLabel: true, labelText, ...props }, children);
 }
 
-export function Badge(props) {
-  return h('span', { ...props, 'data-slot': 'badge' });
+export function Card({ as = 'div', className = '', ...props }) {
+  return h(Tile, { role: as === 'aside' ? 'complementary' : undefined, className: `site-tile ${className}`, ...props });
 }
 
-export function Alert(props) {
-  return h('div', { ...props, role: 'alert', 'data-slot': 'alert' });
+export function Badge({ children, ...props }) {
+  return h(Tag, { size: 'sm', ...props }, children);
+}
+
+export function Alert({ children, className = '' }) {
+  const content = Children.toArray(children);
+  const text = content.filter(item => typeof item === 'string').join('').trim();
+  return h('div', { className: `site-alert ${className}` },
+    h(InlineNotification, { kind: 'error', lowContrast: true, hideCloseButton: true, title: text }),
+    ...content.filter(isValidElement),
+  );
 }
 
 export function AdSlot() {
-  return h(Card, { className: 'ad-slot' }, t("Advertisement"));
+  return h(Card, { className: 'ad-slot' }, t('Advertisement'));
 }
