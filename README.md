@@ -91,6 +91,9 @@ Maricá, São Paulo ou Belo Horizonte e abra o resultado. O catálogo já pode
 ser consultado, mesmo antes de publicar ocorrências. Repetir o comando
 atualiza nome e UF pelo código IBGE, preservando o município e seu ID.
 
+Acompanhe as cargas pelo histórico da [fila editorial](docs/editorial-review.md)
+ou pelo subcomando `runs` do importador.
+
 Use o CSV do Atlas Digital de Desastres para carregar ocorrências
 municipais. Comece por Maricá (`3302700`):
 

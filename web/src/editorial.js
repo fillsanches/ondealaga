@@ -35,7 +35,41 @@ export function EditorialPage() {
   if (!session) return h(InlineLoading, { description: t('Loading account status.') });
   if (!session.authenticated) return h(Link, { href: '/entrar' }, t('Sign in'));
   if (!session.can_review) return h('p', null, t('This account has no editorial access.'));
-  return h(EditorialQueue);
+  return h('div', null, h(EditorialQueue), h(IngestionRuns));
+}
+
+function IngestionRuns() {
+  const [runs, setRuns] = useState(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    editorialRequest('/api/editorial/runs', { signal: controller.signal })
+      .then(items => { if (!controller.signal.aborted) setRuns(items); })
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, []);
+
+  const statuses = { running: 'Running', succeeded: 'Succeeded', failed: 'Failed' };
+  const counts = {
+    municipalities: 'Municipalities', created: 'Proposals created', repeated: 'Duplicates',
+    missing: 'Municipalities not found', invalid: 'Invalid rows',
+  };
+  const runTime = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+
+  return h(Card, { className: 'ingestion-runs' },
+    h('h2', null, t('Recent imports')),
+    error ? h(Alert, null, t('Could not load import history.'))
+      : !runs ? h(InlineLoading, { description: t('Loading imports.') })
+        : !runs.length ? h('p', null, t('No import runs yet.'))
+          : h('ol', null, ...runs.map(run => h('li', { key: run.id },
+            h('strong', null, ['#' + run.id, run.connector.toUpperCase(), run.region, run.municipality_code]
+              .filter(Boolean).join(' · ')),
+            h('div', null, t(statuses[run.status]), ' · ', runTime.format(new Date(run.started_at))),
+            run.counts && h('div', null, Object.entries(run.counts)
+              .map(([name, count]) => t(counts[name] ?? name) + ': ' + count).join(' · ')),
+          ))),
+  );
 }
 
 function EditorialQueue() {

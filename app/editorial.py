@@ -8,6 +8,7 @@ from app.auth import session_account
 from app.domain.editorial_review import ReviewOutcome
 from app.infrastructure.accounts import SessionAccount, account_engine
 from app.infrastructure.editorial_review import PostgresReviewStore
+from app.infrastructure.ingestion_runs import list_runs
 from app.infrastructure.proposals import get_proposal, list_pending_proposals
 
 router = APIRouter(prefix="/api/editorial", tags=["editorial"], include_in_schema=False)
@@ -33,6 +34,12 @@ class Decision(BaseModel):
     reason: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
     ]
+
+
+@router.get("/runs")
+def recent_runs(_: Editor) -> list:
+    with account_engine().connect() as connection:
+        return [dict(run) for run in list_runs(connection)]
 
 
 @router.get("/proposals")

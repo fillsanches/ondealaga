@@ -20,6 +20,21 @@ Atualize a página **Minha conta** para abrir a fila. Para retirar o acesso,
 rode o mesmo comando com `revoke`. A permissão é consultada a cada
 requisição editorial, inclusive para sessões já abertas.
 
+## Acompanhar importações
+
+A fila mostra as últimas 50 execuções. As contagens distinguem propostas
+criadas, repetidas, sem município cadastrado e linhas inválidas. Cada
+execução registra o recorte, horários e, em caso de sucesso, o SHA-256
+da entrada. A prévia com `--dry-run` fica fora do histórico.
+
+```powershell
+docker compose exec api uv run --locked --no-dev python -m app.import_regional_data runs
+```
+
+Uma interrupção abrupta do processo pode deixar uma execução em andamento
+no histórico. O comando de importação pode ser repetido para processar o
+mesmo recorte, com deduplicação pela identidade de origem.
+
 ## Revisar
 
 Abra a proposta, confira a evidência e confirme a decisão. Registros com

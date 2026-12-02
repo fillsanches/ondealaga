@@ -329,6 +329,8 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
   .home-guide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 }
 
+.ingestion-runs { margin-block-start: 16px; }
+.ingestion-runs li { margin-block: 8px; }
 .editorial-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; align-items: start; }
 .editorial-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 .editorial-items { list-style: none; margin: 0; padding: 0; }

@@ -73,11 +73,16 @@ def download(url: str, limit: int) -> bytes:
     return data
 
 
+def download_municipalities(region: str) -> bytes:
+    region_id, _ = REGIONS[region]
+    url = f"https://servicodados.ibge.gov.br/api/v1/localidades/regioes/{region_id}/municipios"
+    return download(url, 8_000_000)
+
+
 def read_municipalities(region: str, data: bytes | None = None) -> list[Municipality]:
-    region_id, states = REGIONS[region]
+    _, states = REGIONS[region]
     if data is None:
-        url = f"https://servicodados.ibge.gov.br/api/v1/localidades/regioes/{region_id}/municipios"
-        data = download(url, 8_000_000)
+        data = download_municipalities(region)
     entries = json.loads(data)
     if not isinstance(entries, list) or not entries:
         raise ValueError("O catálogo do IBGE está vazio ou em formato inválido.")
