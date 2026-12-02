@@ -15,7 +15,7 @@ const simpleAttribution = attribution.replace(t('Standard map'), t('Simplified m
 const markerColors = { system: '#08766a', community: '#2455a4' };
 const publicationDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
-export function OccurrenceMap({ items, loading, selected, onSelect, expanded, toggleExpanded, view, latestPublishedAt, total }) {
+export function OccurrenceMap({ items, loading, selected, onSelect, expanded, toggleExpanded, view, latestPublishedAt, total, reportHref }) {
   const container = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
@@ -185,7 +185,7 @@ export function OccurrenceMap({ items, loading, selected, onSelect, expanded, to
       (!L || tilesFailed || (simpleMap && simpleFailed)) && h('p', { className: 'map-notice', role: 'status' },
         t(!L || tilesFailed ? "Base map unavailable. See the list."
           : "Simplified base map unavailable. Showing the standard map.")),
-      h(MapActions, { getView }),
+      h(MapActions, { getView, reportHref }),
       context && h(MapContext, { key: `${context.position.x},${context.position.y}`, context,
         center: point => { dismissContext(); map.current.panTo(point); }, dismiss: dismissContext }),
     ),

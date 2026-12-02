@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { InlineLoading, TextArea } from '@carbon/react';
 import { useAccount } from './account.js';
+import { reportScopeLabels } from './community-report.js';
 import { locale, t } from './i18n.js';
 import { safeEvidenceUrl } from './query.js';
 import { Alert, Button, Card, Link } from './ui/primitives.js';
@@ -94,8 +95,8 @@ function EditorialQueue() {
     setPage({ after, items: null });
   }
 
-  function decided(result) {
-    setSelected(null);
+  function decided(id, result) {
+    setSelected(current => current === id ? null : current);
     setNotice(result.occurrence_id
       ? t('Occurrence {id} published.', { id: result.occurrence_id })
       : t('Proposal rejected.'));
@@ -150,7 +151,7 @@ function ProposalDetail({ id, onDecision }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ outcome, reason }),
       });
-      onDecision(result);
+      onDecision(id, result);
     } catch (failure) {
       setError(t(failure.message === '409'
         ? 'The proposal can no longer be reviewed. Reopen it to see its current status.'
@@ -164,8 +165,10 @@ function ProposalDetail({ id, onDecision }) {
     error && h(Alert, null, error),
     !proposal ? !error && h(InlineLoading, { description: t('Loading proposals.') }) : [
       h('h2', { key: 'title' }, proposalTitle(proposal)),
+      proposal.community_scope && h('p', { key: 'scope' }, t(reportScopeLabels[proposal.community_scope])),
       proposal.location_label && h('p', { key: 'location' }, proposal.location_label),
       proposal.import_evidence && h('blockquote', { key: 'excerpt' }, proposal.import_evidence),
+      proposal.community_description && h('blockquote', { key: 'report' }, proposal.community_description),
       h('ul', { key: 'sources' }, ...proposal.evidence.map((entry, index) => {
         const url = safeEvidenceUrl(entry.original_url);
         return h('li', { key: index }, url

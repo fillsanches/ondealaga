@@ -102,6 +102,11 @@ Implementar a integração com o login do fluxo de colaboração.
 
 ## Relatos de alagamento enviados pela comunidade
 
+A página do município oferece envio com conta autenticada. Cada relato
+entra como proposta pendente, com descrição para revisão, data na precisão
+conhecida, alcance e link opcional. A mesma tentativa pode ser reenviada
+sem duplicar o relato. A aprovação conserva o requisito de evidência.
+
 Permitir o envio manual por usuários, com cidade, data na precisão conhecida,
 descrição e alcance informado. Aceitar número de endereço, trecho da rua, rua
 com trecho desconhecido ou rua inteira explicitamente indicada. Mostrar a

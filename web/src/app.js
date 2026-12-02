@@ -254,6 +254,7 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
   }
 
   const locality = result?.data.locality || (demo ? demoLocality : null);
+  const reportHref = !demo && locality ? '/contribuir?municipio=' + localityId : null;
   useEffect(() => {
     document.title = locality ? t('Flood history in {city} | Onde Alaga', { city: locality.name }) : t('Onde Alaga | Flood history');
   }, [locality]);
@@ -271,6 +272,7 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
             h('h1', { className: 'city-title' }, locality ? localityTitle(locality) : t("Municipal history")),
             place && h('p', { className: 'place-filter' }, place, ' · ',
               h(Link, { href: `/municipios/${localityId}?${periodQuery(period)}` }, t("View the whole municipality"))),
+            reportHref && h(Link, { href: reportHref }, t('Report a flood')),
             demo && h('span', { className: 'demo-note', title: t("Demo with fictional data") }, t("Fictional data")),
           ),
           h(PeriodForm, { key: params, period, updatePeriod, defaultYear }),
@@ -304,7 +306,7 @@ function CityPage({ period, place, updatePeriod, defaultYear, view }) {
         ),
         h(OccurrenceMap, {
           items: data?.items, loading: !data && !error, selected: data ? selected : null,
-          onSelect, view, expanded, latestPublishedAt: data?.latest_published_at,
+          onSelect, view, expanded, reportHref, latestPublishedAt: data?.latest_published_at,
           total: data?.total, toggleExpanded: () => setExpanded(!expanded),
         }),
       ),
