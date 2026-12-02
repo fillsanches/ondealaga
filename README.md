@@ -29,6 +29,12 @@ O banco usa um volume persistente e fica na rede interna do Compose. A
 imagem do PostGIS é `linux/amd64`. Em máquinas ARM, o Docker precisa de
 suporte à emulação dessa arquitetura.
 
+### Login com Google
+
+Para habilitar `/entrar` e `/cadastrar`, siga o
+[guia de autenticação](docs/authentication.md). O site e o mapa continuam
+disponíveis sem login.
+
 ### Países habilitados na busca
 
 A configuração inicial busca no Brasil. Para habilitar vários países,

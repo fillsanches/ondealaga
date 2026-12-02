@@ -1,3 +1,4 @@
+import { AccountPage, useAccount } from './account.js';
 import { changeLocale, locale, t } from './i18n.js';
 import { countryName } from './map-geography.js';
 import { fallbackNewsImage, newsEdition, newsEditionGroups, visibleNews } from './news.js';
@@ -28,6 +29,8 @@ const currentPage = href => {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
+  const session = useAccount();
+  const links = session?.authenticated ? [[t('My account'), '/entrar']] : accountLinks;
   return h('header', { className: 'topbar', onKeyDown: event => {
     if (event.key === 'Escape' && open) {
       setOpen(false);
@@ -55,7 +58,7 @@ export function SiteHeader() {
             'aria-pressed': locale === code, onClick: () => { if (locale !== code) changeLocale(code); },
           }, h('img', { src: `/assets/vendor/flags/${flag}.svg`, alt: '', width: 20, height: 15 }))),
         ),
-        ...accountLinks.map(([label, href]) => h('a', {
+        ...links.map(([label, href]) => h('a', {
           key: href, href, 'aria-current': currentPage(href),
         }, label)),
       ),
@@ -346,8 +349,8 @@ const informationalPages = {
       ),
     ),
   },
-  '/entrar': { title: t("Sign in"), content: () => h('p', null, t("Account sign-in is not yet available.")) },
-  '/cadastrar': { title: t("Sign up"), content: () => h('p', null, t("Account registration is not yet available.")) },
+  '/entrar': { title: t("Sign in"), content: () => h(AccountPage) },
+  '/cadastrar': { title: t("Sign up"), content: () => h(AccountPage, { registering: true }) },
 };
 
 export function getPageTitle(path) {

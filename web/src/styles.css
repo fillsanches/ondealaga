@@ -65,6 +65,7 @@ label { display: block; color: var(--muted); font-weight: 650; font-size: .8125r
 [data-slot='button']:hover { background: var(--deep-green); }
 [data-slot='button'][data-variant='outline'] { background: var(--surface); color: var(--accent); border-color: var(--border); }
 [data-slot='button'][data-variant='outline']:hover { background: var(--primary-soft); }
+.account-card a[data-slot='button'] { display: inline-flex; align-items: center; text-decoration: none; }
 [data-slot='button']:disabled { opacity: .65; cursor: wait; }
 [data-slot='card'] { border: 1px solid var(--border); border-radius: calc(var(--radius) + 6px); background: var(--surface); }
 [data-slot='badge'] { display: inline-flex; align-items: center; padding: 6px 9px; border-radius: 6px; font-size: .8rem; font-weight: 700; }
